@@ -1,0 +1,64 @@
+{
+  "id": "07_subqueries",
+  "title": "Subqueries - Abfragen in Abfragen",
+  "category": "Fortgeschritten",
+  "difficulty": "intermediate",
+  "order": 7,
+  "description": "Lerne, wie du Subqueries (Unterabfragen) in WHERE, FROM und als korrelierte Subquery einsetzt, um komplexe Fragen an deine Daten zu stellen.",
+  "theory": "Eine Subquery (Unterabfrage) ist eine `SELECT`-Anweisung, die innerhalb einer anderen SQL-Abfrage steckt. Sie wird zuerst ausgewertet und liefert ihr Ergebnis an die äussere Abfrage.\n\n**Subquery in WHERE:** Hier vergleichst du eine Spalte mit dem Ergebnis einer Unterabfrage, z. B. `SELECT * FROM mitarbeiter WHERE gehalt > (SELECT AVG(gehalt) FROM mitarbeiter)`. Die innere Abfrage berechnet den Durchschnitt einmal, die äussere vergleicht jede Zeile damit. Mit `IN (SELECT ...)` prüfst du, ob ein Wert in einer Ergebnisliste der Subquery vorkommt, z. B. um Mitarbeiter aus bestimmten Abteilungen zu finden.\n\n**Subquery in FROM:** Eine Unterabfrage kann auch als 'abgeleitete Tabelle' (derived table) in der `FROM`-Klausel stehen. Das Ergebnis der Subquery wird dann wie eine ganz normale Tabelle behandelt, auf die du weitere Bedingungen anwenden kannst, z. B. `SELECT * FROM (SELECT abteilung, AVG(gehalt) AS durchschnitt FROM mitarbeiter GROUP BY abteilung) AS abt WHERE durchschnitt > 50000`. In SQLite MUSS eine solche abgeleitete Tabelle immer einen Alias bekommen.\n\n**Korrelierte Subqueries:** Bei einer korrelierten Subquery greift die innere Abfrage auf eine Spalte der äusseren Abfrage zurück und wird deshalb für JEDE Zeile der äusseren Abfrage neu berechnet. Beispiel: `WHERE gehalt > (SELECT AVG(gehalt) FROM mitarbeiter m2 WHERE m2.abteilung = m1.abteilung)` findet Mitarbeiter, die mehr verdienen als der Durchschnitt IHRER EIGENEN Abteilung. Auch `EXISTS` und `NOT EXISTS` werden meist korreliert eingesetzt, um zu prüfen, ob es passende Zeilen in einer verwandten Abfrage gibt.",
+  "theory_eli5": "Stell dir vor, du fragst zuerst deine Mama 'Wie viel Taschengeld bekommen Kinder im Durchschnitt?' und vergleichst dann dein eigenes Taschengeld mit dieser Antwort. Die erste Frage (die Subquery) wird zuerst beantwortet, und das Ergebnis benutzt du für deine zweite, grössere Frage. Bei einer korrelierten Subquery fragst du sogar für jedes Kind einzeln 'Wie viel bekommen Kinder in DEINER Familie im Schnitt?' - die kleine Frage ändert sich also je nachdem, wen du gerade betrachtest.",
+  "tips": [
+    "EXISTS ist bei grossen Tabellen oft performanter als IN, weil die Datenbank beim ersten Treffer sofort abbrechen kann.",
+    "Korrelierte Subqueries können langsam sein, da sie einmal pro äusserer Zeile ausgewertet werden - oft lässt sich dasselbe Ergebnis mit einem JOIN schneller erreichen.",
+    "Eine Subquery in der FROM-Klausel braucht in SQLite immer einen Alias, sonst gibt es einen Syntaxfehler.",
+    "NOT EXISTS ist eine gute Alternative zu LEFT JOIN ... WHERE spalte IS NULL, um Zeilen ohne passendes Gegenstück zu finden."
+  ],
+  "demo_db_sql": "CREATE TABLE mitarbeiter (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    abteilung TEXT NOT NULL,\n    gehalt REAL NOT NULL,\n    einstellungsdatum TEXT NOT NULL,\n    bonus REAL\n);\nINSERT INTO mitarbeiter (id, name, abteilung, gehalt, einstellungsdatum, bonus) VALUES\n(1, 'Julia Hoffmann', 'Vertrieb', 52000, '2019-03-01', 2000),\n(2, 'Markus Weber', 'IT', 61000, '2020-07-15', NULL),\n(3, 'Sabine Fischer', 'Marketing', 48000, '2021-01-10', 1500),\n(4, 'Thomas Bauer', 'IT', 58000, '2018-11-20', NULL),\n(5, 'Nina Krueger', 'Finanzen', 55000, '2022-05-03', 1000),\n(6, 'Peter Lange', 'Vertrieb', 47000, '2023-02-14', NULL),\n(7, 'Laura Schmid', 'Marketing', 51000, '2020-09-01', 800),\n(8, 'Stefan Wolf', 'IT', 67000, '2017-06-10', 3000),\n(9, 'Melanie Zimmermann', 'Finanzen', 59000, '2019-08-22', NULL),\n(10, 'Jonas Richter', 'Vertrieb', 44500, '2023-11-05', 500);",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Ueberdurchschnittlich bezahlt",
+      "description": "Gib alle Mitarbeiter aus, deren gehalt höher ist als das durchschnittliche gehalt aller Mitarbeiter.",
+      "hint": "Nutze eine Subquery in der WHERE-Klausel: WHERE gehalt > (SELECT AVG(gehalt) FROM mitarbeiter).",
+      "solution": "SELECT * FROM mitarbeiter WHERE gehalt > (SELECT AVG(gehalt) FROM mitarbeiter);",
+      "validation_type": "row_count",
+      "expected_rows": 5
+    },
+    {
+      "id": "t2",
+      "title": "Abteilungen mit hohem Bonus",
+      "description": "Gib alle Mitarbeiter aus, die in einer Abteilung arbeiten, in der mindestens ein Mitarbeiter einen bonus grösser als 1500 erhalten hat. Nutze dafür IN mit einer Subquery.",
+      "hint": "Ermittle zuerst mit einer Subquery die Abteilungen, in denen ein bonus > 1500 vorkommt: WHERE abteilung IN (SELECT abteilung FROM mitarbeiter WHERE bonus > 1500).",
+      "solution": "SELECT * FROM mitarbeiter WHERE abteilung IN (SELECT abteilung FROM mitarbeiter WHERE bonus > 1500);",
+      "validation_type": "row_count",
+      "expected_rows": 6
+    },
+    {
+      "id": "t3",
+      "title": "Abteilungen mit hohem Durchschnittsgehalt",
+      "description": "Erstelle eine abgeleitete Tabelle, die pro abteilung das durchschnittliche gehalt (als durchschnittsgehalt) berechnet, und gib daraus nur die Abteilungen aus, deren durchschnittsgehalt grösser als 50000 ist.",
+      "hint": "Baue zuerst SELECT abteilung, AVG(gehalt) AS durchschnittsgehalt FROM mitarbeiter GROUP BY abteilung als Subquery in FROM, gib ihr einen Alias und filtere aussen mit WHERE durchschnittsgehalt > 50000.",
+      "solution": "SELECT * FROM (SELECT abteilung, AVG(gehalt) AS durchschnittsgehalt FROM mitarbeiter GROUP BY abteilung) AS abt_avg WHERE durchschnittsgehalt > 50000;",
+      "validation_type": "row_count",
+      "expected_rows": 2
+    },
+    {
+      "id": "t4",
+      "title": "Ueber dem eigenen Abteilungsschnitt",
+      "description": "Gib alle Mitarbeiter aus, deren gehalt höher ist als das durchschnittliche gehalt IHRER EIGENEN abteilung. Nutze dafür eine korrelierte Subquery.",
+      "hint": "Vergleiche die äussere Tabelle (Alias m1) mit einer inneren Subquery (Alias m2), die nur die Zeilen mit gleicher abteilung berücksichtigt: WHERE gehalt > (SELECT AVG(gehalt) FROM mitarbeiter m2 WHERE m2.abteilung = m1.abteilung).",
+      "solution": "SELECT * FROM mitarbeiter m1 WHERE gehalt > (SELECT AVG(gehalt) FROM mitarbeiter m2 WHERE m2.abteilung = m1.abteilung);",
+      "validation_type": "row_count",
+      "expected_rows": 4
+    },
+    {
+      "id": "t5",
+      "title": "Abteilungen mit Mitarbeitern ohne Bonus",
+      "description": "Gib alle Mitarbeiter aus, die in einer abteilung arbeiten, in der es mindestens einen Mitarbeiter ohne bonus (bonus IS NULL) gibt. Nutze dafür EXISTS mit einer korrelierten Subquery.",
+      "hint": "Nutze WHERE EXISTS (SELECT 1 FROM mitarbeiter m2 WHERE m2.abteilung = m1.abteilung AND m2.bonus IS NULL) mit der äusseren Tabelle als m1.",
+      "solution": "SELECT * FROM mitarbeiter m1 WHERE EXISTS (SELECT 1 FROM mitarbeiter m2 WHERE m2.abteilung = m1.abteilung AND m2.bonus IS NULL);",
+      "validation_type": "row_count",
+      "expected_rows": 8
+    }
+  ]
+}

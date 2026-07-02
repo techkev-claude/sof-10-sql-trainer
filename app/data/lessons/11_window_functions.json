@@ -1,0 +1,63 @@
+{
+  "id": "11_window_functions",
+  "title": "Fensterfunktionen: ROW_NUMBER, RANK, LAG und LEAD",
+  "category": "Experte",
+  "difficulty": "advanced",
+  "order": 11,
+  "description": "Lerne, wie du mit Fensterfunktionen wie ROW_NUMBER(), RANK(), LAG() und SUM() OVER() Rangfolgen, Vergleiche zum Vormonat und laufende Summen berechnest, ohne die Ausgangszeilen zu verlieren.",
+  "theory": "Fensterfunktionen berechnen einen Wert über eine Menge verwandter Zeilen (ein 'Fenster'), lassen die einzelnen Zeilen aber - anders als GROUP BY - unverändert stehen. Jede Zeile behält ihre Identität, bekommt aber zusätzlich einen berechneten Wert. Die Syntax ist immer `FUNKTION() OVER (...)`.\n\nMit `ROW_NUMBER() OVER (ORDER BY betrag DESC)` vergibst du für die Tabelle `umsaetze` eine fortlaufende, eindeutige Rangnummer über ALLE Zeilen hinweg, sortiert nach `betrag`. Willst du stattdessen einen Rang INNERHALB einer Gruppe, z. B. je `region`, nutzt du `PARTITION BY region`: `RANK() OVER (PARTITION BY region ORDER BY betrag DESC)`. Das Fenster wird dann für jede Region separat neu aufgebaut, sodass die Rangzählung bei jeder neuen Region wieder bei 1 beginnt.\n\n`RANK()` und `DENSE_RANK()` vergeben bei Gleichstand denselben Rang, unterscheiden sich aber danach: `RANK()` überspringt Ränge (1, 1, 3), `DENSE_RANK()` nicht (1, 1, 2). `ROW_NUMBER()` dagegen vergibt immer eindeutige, fortlaufende Nummern, selbst bei identischen Werten.\n\n`LAG(betrag) OVER (PARTITION BY verkaeufer ORDER BY monat)` liefert den `betrag` der vorherigen Zeile innerhalb der Partition (z. B. den Umsatz des Vormonats desselben Verkäufers). `LEAD(betrag) OVER (...)` macht das Gegenteil und schaut auf die nächste Zeile. So lassen sich Monat-zu-Monat-Vergleiche direkt in SQL berechnen, ohne einen Self-Join zu schreiben.\n\nAuch Aggregatfunktionen wie `SUM()` oder `AVG()` können als Fensterfunktion mit `OVER (PARTITION BY verkaeufer ORDER BY monat)` verwendet werden - dann entsteht eine laufende (kumulierte) Summe je Verkäufer statt einer einzigen Gesamtsumme.",
+  "theory_eli5": "Stell dir ein Wettrennen vor, bei dem jeder Läufer trotzdem seinen eigenen Startplatz behält, aber zusätzlich ein Schild mit seinem aktuellen Rang bekommt. Fensterfunktionen machen genau das: Sie schauen sich eine Gruppe von Zeilen an (z. B. alle Verkäufe einer Region) und hängen jeder einzelnen Zeile eine Zusatzinfo an, wie ihren Rang, den Wert der Vorzeile oder eine laufende Summe - ohne dass Zeilen verschwinden, wie es bei GROUP BY passieren würde.",
+  "tips": [
+    "RANK() lässt bei Gleichstand Lücken entstehen (1, 1, 3), DENSE_RANK() dagegen nicht (1, 1, 2) - ROW_NUMBER() ignoriert Gleichstände komplett und vergibt trotzdem fortlaufende, eindeutige Nummern.",
+    "LAG() und LEAD() akzeptieren einen dritten optionalen Parameter für einen Default-Wert statt NULL, z. B. LAG(betrag, 1, 0) OVER (...) - praktisch für die erste Zeile einer Partition, wo es keinen Vormonat gibt.",
+    "Fensterfunktionen dürfen NICHT direkt in einer WHERE-Klausel stehen, da WHERE vor der Berechnung der Fensterfunktionen ausgewertet wird. Willst du z. B. nur den Rang 1 je Region behalten, musst du das Ergebnis erst in einer Subquery oder CTE berechnen und dann aussenherum filtern.",
+    "Mit ROWS BETWEEN kannst du das Fenster begrenzen, z. B. für einen gleitenden Durchschnitt der letzten 3 Zeilen: AVG(betrag) OVER (PARTITION BY verkaeufer ORDER BY monat ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)."
+  ],
+  "demo_db_sql": "CREATE TABLE umsaetze (\n    id INTEGER PRIMARY KEY,\n    monat INTEGER NOT NULL,\n    region TEXT NOT NULL,\n    betrag REAL NOT NULL,\n    verkaeufer TEXT NOT NULL\n);\nINSERT INTO umsaetze (id, monat, region, betrag, verkaeufer) VALUES\n(1, 1, 'Nord', 15000, 'Anna'),\n(2, 1, 'Sued', 12500, 'Ben'),\n(3, 1, 'West', 9800, 'Clara'),\n(4, 2, 'Nord', 16200, 'Anna'),\n(5, 2, 'Sued', 11800, 'Ben'),\n(6, 2, 'West', 10200, 'Clara'),\n(7, 3, 'Nord', 14500, 'Anna'),\n(8, 3, 'Sued', 13100, 'Ben'),\n(9, 3, 'West', 11000, 'Clara'),\n(10, 4, 'Nord', 17800, 'Anna'),\n(11, 4, 'Sued', 12900, 'Ben'),\n(12, 4, 'West', 9500, 'Clara'),\n(13, 5, 'Nord', 16700, 'Anna'),\n(14, 5, 'Sued', 14200, 'Ben'),\n(15, 5, 'West', 10800, 'Clara'),\n(16, 6, 'Nord', 18200, 'Anna'),\n(17, 6, 'Sued', 13600, 'Ben'),\n(18, 6, 'West', 11500, 'Clara');",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Globale Rangliste aller Umsätze",
+      "description": "Zeige zu jedem Umsatz die Spalten id, monat, region, betrag und verkaeufer sowie eine fortlaufende Rangnummer rang, die alle Zeilen absteigend nach betrag sortiert nummeriert (der höchste Umsatz bekommt Rang 1).",
+      "hint": "Nutze ROW_NUMBER() OVER (ORDER BY betrag DESC) als zusätzliche Spalte.",
+      "solution": "SELECT id, monat, region, betrag, verkaeufer, ROW_NUMBER() OVER (ORDER BY betrag DESC) AS rang FROM umsaetze;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["ROW_NUMBER", "OVER"]
+    },
+    {
+      "id": "t2",
+      "title": "Rang je Region",
+      "description": "Zeige zu jedem Umsatz die Spalten id, region und betrag sowie einen Rang rang, der innerhalb jeder region separat absteigend nach betrag vergeben wird (der höchste Umsatz jeder Region bekommt Rang 1).",
+      "hint": "Nutze RANK() OVER (PARTITION BY region ORDER BY betrag DESC), damit die Rangzählung bei jeder neuen Region wieder bei 1 beginnt.",
+      "solution": "SELECT id, region, betrag, RANK() OVER (PARTITION BY region ORDER BY betrag DESC) AS rang FROM umsaetze;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["RANK", "PARTITION BY"]
+    },
+    {
+      "id": "t3",
+      "title": "Spitzenumsatz je Region",
+      "description": "Ermittle für jede region den einzelnen Umsatz mit dem höchsten betrag (also Rang 1 je Region). Zeige id, region, betrag, verkaeufer und monat, sortiert nach region.",
+      "hint": "Fensterfunktionen dürfen nicht direkt in WHERE stehen. Berechne den Rang zuerst in einer CTE mit ROW_NUMBER() OVER (PARTITION BY region ORDER BY betrag DESC) und filtere danach in der äusseren Abfrage mit WHERE rang = 1.",
+      "solution": "WITH ranked AS (\n  SELECT id, region, betrag, verkaeufer, monat, ROW_NUMBER() OVER (PARTITION BY region ORDER BY betrag DESC) AS rang\n  FROM umsaetze\n)\nSELECT id, region, betrag, verkaeufer, monat FROM ranked WHERE rang = 1 ORDER BY region;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t4",
+      "title": "Vergleich mit dem Vormonat",
+      "description": "Zeige für jeden verkaeufer je monat den betrag, den betrag des Vormonats als vormonat_betrag sowie die differenz zwischen beiden. Sortiere nach verkaeufer und monat.",
+      "hint": "Nutze LAG(betrag) OVER (PARTITION BY verkaeufer ORDER BY monat), um den Wert der vorherigen Zeile je Verkäufer zu holen, und subtrahiere ihn vom aktuellen betrag.",
+      "solution": "SELECT verkaeufer, monat, betrag, LAG(betrag) OVER (PARTITION BY verkaeufer ORDER BY monat) AS vormonat_betrag, betrag - LAG(betrag) OVER (PARTITION BY verkaeufer ORDER BY monat) AS differenz FROM umsaetze ORDER BY verkaeufer, monat;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["LAG", "PARTITION BY"]
+    },
+    {
+      "id": "t5",
+      "title": "Kumulierte Summe je Verkäufer",
+      "description": "Berechne für jeden verkaeufer je monat den betrag sowie eine laufende (kumulierte) Summe kumulierte_summe, die alle betraege desselben Verkäufers bis zum jeweiligen Monat aufaddiert. Sortiere nach verkaeufer und monat.",
+      "hint": "Nutze SUM(betrag) OVER (PARTITION BY verkaeufer ORDER BY monat) - durch die ORDER BY-Klausel im Fenster summiert sich der Wert automatisch von Zeile zu Zeile auf.",
+      "solution": "SELECT verkaeufer, monat, betrag, SUM(betrag) OVER (PARTITION BY verkaeufer ORDER BY monat) AS kumulierte_summe FROM umsaetze ORDER BY verkaeufer, monat;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["SUM", "OVER", "PARTITION BY"]
+    }
+  ]
+}

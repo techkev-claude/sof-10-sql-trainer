@@ -1,0 +1,62 @@
+{
+  "id": "10_case_when",
+  "title": "CASE WHEN und NULL-Behandlung",
+  "category": "Fortgeschritten",
+  "difficulty": "intermediate",
+  "order": 10,
+  "description": "Lerne, wie du mit CASE WHEN eigene Kategorien und bedingte Logik in SQL-Abfragen erstellst und mit COALESCE fehlende Werte (NULL) sinnvoll ersetzt.",
+  "theory": "Mit `CASE` kannst du in SQL eine eigene Wenn-Dann-Logik direkt in einer Abfrage abbilden, ähnlich wie eine if-else-Kette in einer Programmiersprache. Es gibt zwei Varianten.\n\nDie **einfache Form** vergleicht eine Spalte mit festen Werten:\n\n```sql\nSELECT name,\n  CASE abteilung\n    WHEN 'IT' THEN 'Technik'\n    WHEN 'Vertrieb' THEN 'Sales'\n    ELSE abteilung\n  END AS abteilung_label\nFROM mitarbeiter;\n```\n\nDie **gesuchte Form** (searched CASE) prüft beliebige Bedingungen, was viel flexibler ist, zum Beispiel bei Zahlenbereichen:\n\n```sql\nSELECT name, gehalt,\n  CASE\n    WHEN gehalt < 50000 THEN 'niedrig'\n    WHEN gehalt < 60000 THEN 'mittel'\n    ELSE 'hoch'\n  END AS gehaltsklasse\nFROM mitarbeiter;\n```\n\nWichtig: Die Bedingungen werden **der Reihe nach** geprüft, und sobald eine zutrifft, wird deren THEN-Wert verwendet - alle weiteren WHEN-Zweige werden ignoriert. Fehlt ein `ELSE`-Zweig und keine Bedingung trifft zu, liefert `CASE` den Wert `NULL` zurück.\n\nIn unserer Tabelle `mitarbeiter` kann die Spalte `bonus` `NULL` sein - manche Mitarbeitenden haben also (noch) keinen Bonus erhalten. Rechnest du direkt mit `bonus`, zum Beispiel `gehalt + bonus`, wird das Ergebnis ebenfalls `NULL`, weil jede Rechenoperation mit `NULL` wieder `NULL` ergibt. Hier hilft `COALESCE(spalte, ersatzwert)`: Die Funktion gibt den ersten Wert zurück, der nicht `NULL` ist. Mit `COALESCE(bonus, 0)` wird ein fehlender Bonus also als `0` behandelt, und `gehalt + COALESCE(bonus, 0)` liefert immer ein sinnvolles Ergebnis.\n\n`CASE` und `COALESCE` lassen sich beliebig kombinieren und auch innerhalb von Aggregatfunktionen wie `SUM()` verwenden, um zum Beispiel die Gesamtvergütung aller Mitarbeitenden zu berechnen.",
+  "theory_eli5": "Stell dir eine Ampel vor: Bei Rot bleibst du stehen, bei Gelb wirst du vorsichtig, bei Grün fährst du los - das ist genau, was CASE WHEN macht: Es prüft eine Bedingung nach der anderen und tut je nach Ergebnis etwas anderes. COALESCE ist wie ein Ersatzspieler im Sport: Wenn der Bonus-Wert fehlt (verletzt ist), springt einfach die 0 als Ersatz ein, damit das Spiel (die Berechnung) trotzdem weitergehen kann.",
+  "tips": [
+    "COALESCE(a, b, c) prüft die Werte der Reihe nach und gibt den ersten Wert zurück, der nicht NULL ist - du kannst also auch mehr als zwei Argumente übergeben.",
+    "Ein CASE ohne ELSE-Zweig ergibt NULL, wenn keine der WHEN-Bedingungen zutrifft - füge daher meist sicherheitshalber ein ELSE hinzu.",
+    "NULLIF(a, b) gibt NULL zurück, wenn a und b gleich sind, sonst a - das ist praktisch, um eine Division durch 0 zu vermeiden, z. B. SUM(x) / NULLIF(COUNT(y), 0).",
+    "CASE kannst du auch direkt in ORDER BY einsetzen, um eine benutzerdefinierte Sortierreihenfolge zu erzeugen, die nicht alphabetisch oder numerisch ist."
+  ],
+  "demo_db_sql": "CREATE TABLE mitarbeiter (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    abteilung TEXT NOT NULL,\n    gehalt REAL NOT NULL,\n    einstellungsdatum TEXT NOT NULL,\n    bonus REAL\n);\nINSERT INTO mitarbeiter (id, name, abteilung, gehalt, einstellungsdatum, bonus) VALUES\n(1, 'Julia Hoffmann', 'Vertrieb', 52000, '2019-03-01', 2000),\n(2, 'Markus Weber', 'IT', 61000, '2020-07-15', NULL),\n(3, 'Sabine Fischer', 'Marketing', 48000, '2021-01-10', 1500),\n(4, 'Thomas Bauer', 'IT', 58000, '2018-11-20', NULL),\n(5, 'Nina Krueger', 'Finanzen', 55000, '2022-05-03', 1000),\n(6, 'Peter Lange', 'Vertrieb', 47000, '2023-02-14', NULL),\n(7, 'Laura Schmid', 'Marketing', 51000, '2020-09-01', 800),\n(8, 'Stefan Wolf', 'IT', 67000, '2017-06-10', 3000),\n(9, 'Melanie Zimmermann', 'Finanzen', 59000, '2019-08-22', NULL),\n(10, 'Jonas Richter', 'Vertrieb', 44500, '2023-11-05', 500);",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Gehaltsklasse mit CASE",
+      "description": "Zeige name, gehalt und eine neue Spalte gehaltsklasse an. Diese soll 'niedrig' sein bei gehalt unter 50000, sonst 'hoch'.",
+      "hint": "Verwende ein gesuchtes CASE WHEN gehalt < 50000 THEN 'niedrig' ELSE 'hoch' END AS gehaltsklasse.",
+      "solution": "SELECT name, gehalt, CASE WHEN gehalt < 50000 THEN 'niedrig' ELSE 'hoch' END AS gehaltsklasse FROM mitarbeiter;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["CASE"]
+    },
+    {
+      "id": "t2",
+      "title": "Gehaltsklasse mit drei Stufen",
+      "description": "Zeige name, gehalt und eine Spalte gehaltsklasse an. Diese soll 'niedrig' sein bei gehalt unter 50000, 'mittel' bei gehalt unter 60000, und sonst 'hoch'.",
+      "hint": "Nutze mehrere WHEN-Zweige nacheinander: erst gehalt < 50000, dann gehalt < 60000, dann ELSE 'hoch'.",
+      "solution": "SELECT name, gehalt, CASE WHEN gehalt < 50000 THEN 'niedrig' WHEN gehalt < 60000 THEN 'mittel' ELSE 'hoch' END AS gehaltsklasse FROM mitarbeiter;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t3",
+      "title": "Bonus ohne NULL anzeigen",
+      "description": "Zeige name und bonus an, wobei ein fehlender bonus (NULL) als 0 dargestellt werden soll. Benenne die Spalte bonus_anzeige.",
+      "hint": "Verwende COALESCE(bonus, 0) AS bonus_anzeige.",
+      "solution": "SELECT name, COALESCE(bonus, 0) AS bonus_anzeige FROM mitarbeiter;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["COALESCE"]
+    },
+    {
+      "id": "t4",
+      "title": "Abteilungslabel mit einfachem CASE",
+      "description": "Zeige name, abteilung und eine Spalte abteilung_kurz an, die fuer 'Vertrieb' den Wert 'VT', fuer 'Marketing' den Wert 'MK' und fuer alle anderen Abteilungen die abteilung selbst enthaelt.",
+      "hint": "Nutze die einfache Form CASE abteilung WHEN 'Vertrieb' THEN 'VT' WHEN 'Marketing' THEN 'MK' ELSE abteilung END.",
+      "solution": "SELECT name, abteilung, CASE abteilung WHEN 'Vertrieb' THEN 'VT' WHEN 'Marketing' THEN 'MK' ELSE abteilung END AS abteilung_kurz FROM mitarbeiter;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t5",
+      "title": "Gesamtverguetung pro Gehaltsklasse",
+      "description": "Berechne pro Gehaltsklasse ('niedrig' bei gehalt < 50000, sonst 'hoch') die Summe der Gesamtverguetung (gehalt plus bonus, wobei ein fehlender bonus als 0 zaehlt). Gib gehaltsklasse und die Summe als gesamt_verguetung aus, gruppiert nach gehaltsklasse.",
+      "hint": "Kombiniere CASE fuer die Gehaltsklasse mit COALESCE(bonus, 0) innerhalb von SUM(gehalt + COALESCE(bonus, 0)) und GROUP BY.",
+      "solution": "SELECT CASE WHEN gehalt < 50000 THEN 'niedrig' ELSE 'hoch' END AS gehaltsklasse, SUM(gehalt + COALESCE(bonus, 0)) AS gesamt_verguetung FROM mitarbeiter GROUP BY CASE WHEN gehalt < 50000 THEN 'niedrig' ELSE 'hoch' END;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["CASE", "COALESCE", "SUM", "GROUP BY"]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "id": "05_groupby",
+  "title": "Gruppieren mit GROUP BY und HAVING",
+  "category": "Grundlagen",
+  "difficulty": "intermediate",
+  "order": 5,
+  "description": "Lerne, wie du mit GROUP BY Zeilen zu Gruppen zusammenfasst, mit COUNT, SUM und AVG je Gruppe auswertest und mit HAVING gezielt nach der Gruppierung filterst.",
+  "theory": "Mit `GROUP BY` fasst du Zeilen, die in einer oder mehreren Spalten denselben Wert haben, zu Gruppen zusammen. Kombiniert mit Aggregatfunktionen wie `COUNT()`, `SUM()` oder `AVG()` kannst du dann für jede Gruppe eine Kennzahl berechnen. Beispiel:\n\n```sql\nSELECT kategorie, COUNT(*) AS anzahl\nFROM produkte\nGROUP BY kategorie;\n```\n\nDas liefert für jede unterschiedliche `kategorie` eine Zeile mit der Anzahl der zugehörigen Produkte. Genauso kannst du `SUM(lagerbestand)` oder `AVG(preis)` je Gruppe berechnen.\n\nWichtig ist der Unterschied zwischen `WHERE` und `HAVING`: `WHERE` filtert einzelne Zeilen, BEVOR sie gruppiert und aggregiert werden - du kannst dort also keine Aggregatfunktion wie `COUNT(*)` verwenden. `HAVING` filtert dagegen die fertigen Gruppen, NACHDEM aggregiert wurde, und darf deshalb Aggregatfunktionen enthalten, z. B. `HAVING COUNT(*) > 3` oder `HAVING AVG(preis) > 50`.\n\nDie typische Reihenfolge in einer Abfrage ist also: `SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ...`. Man kann beides kombinieren: erst mit `WHERE` einzelne Zeilen aussortieren, dann gruppieren, und zum Schluss mit `HAVING` nur bestimmte Gruppen behalten.\n\nAuch `NULL`-Werte werden von `GROUP BY` berücksichtigt: Alle Zeilen mit `NULL` in der Gruppierungsspalte landen zusammen in einer eigenen Gruppe, in der `kategorie` dann `NULL` ist.",
+  "theory_eli5": "Stell dir vor, du hast einen riesigen Berg Wäsche und sortierst sie nach Farbe in Körbe: alle roten Socken in einen Korb, alle blauen in einen anderen. Das ist GROUP BY - Zeilen mit dem gleichen Wert kommen in denselben 'Korb'. Danach kannst du pro Korb zählen, wie viele Socken drin sind (COUNT) oder ihr Gesamtgewicht berechnen (SUM). HAVING ist wie eine Regel, die du erst NACH dem Sortieren anwendest: 'Zeig mir nur die Körbe mit mehr als 5 Socken.' WHERE dagegen sortiert schon VORHER aus, bevor überhaupt in Körbe einsortiert wird.",
+  "tips": [
+    "WHERE filtert einzelne Zeilen VOR der Gruppierung, HAVING filtert ganze Gruppen NACH der Gruppierung - HAVING mit einer Aggregatfunktion wie COUNT(*) oder AVG(spalte) zu verwechseln ist einer der häufigsten Anfängerfehler.",
+    "GROUP BY kann auch mit mehreren Spalten gleichzeitig arbeiten, z. B. GROUP BY kategorie, erstellt_am - dann bildet jede Kombination der Werte eine eigene Gruppe.",
+    "Zeilen mit NULL in der Gruppierungsspalte werden nicht ignoriert, sondern zu einer eigenen Gruppe mit dem Wert NULL zusammengefasst.",
+    "In SQLite darfst du (anders als im Standard-SQL) manchmal Spalten selektieren, die nicht in GROUP BY stehen - SQLite nimmt dann einfach einen beliebigen Wert aus der Gruppe. Das ist aber fehleranfällig, deshalb solltest du im SELECT nur gruppierte Spalten oder Aggregatfunktionen verwenden."
+  ],
+  "demo_db_sql": "CREATE TABLE produkte (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    kategorie TEXT,\n    preis REAL NOT NULL,\n    lagerbestand INTEGER,\n    erstellt_am TEXT NOT NULL\n);\nINSERT INTO produkte (id, name, kategorie, preis, lagerbestand, erstellt_am) VALUES\n(1, 'Laptop Pro 15', 'Elektronik', 1299.99, 12, '2024-01-15'),\n(2, 'Wireless Maus', 'Elektronik', 24.90, 150, '2024-02-01'),\n(3, 'Buerostuhl Comfort', 'Bueromoebel', 189.50, 8, '2023-11-20'),\n(4, 'Kaffeemaschine Deluxe', 'Kueche', 89.00, 0, '2024-03-10'),\n(5, 'Schreibtischlampe LED', 'Bueromoebel', 34.95, 45, '2024-01-05'),\n(6, 'Mechanische Tastatur', 'Elektronik', 79.99, 23, '2024-02-18'),\n(7, 'Monitor 27 Zoll', 'Elektronik', 249.00, 6, '2023-12-01'),\n(8, 'Aktenordner XXL', 'Bueromoebel', 12.50, 200, '2024-01-22'),\n(9, 'Wasserkocher Steel', 'Kueche', 39.90, 17, '2023-10-05'),\n(10, 'Toaster Classic', 'Kueche', 29.95, 0, '2024-03-15'),\n(11, 'Schreibtisch Elektrisch', 'Bueromoebel', 449.00, 3, '2023-09-10'),\n(12, 'USB-C Hub', 'Elektronik', 45.00, 60, '2024-02-25'),\n(13, 'Mystery-Artikel', NULL, 15.00, 20, '2024-01-01'),\n(14, 'Wandregal Weiss', 'Bueromoebel', 59.90, NULL, '2023-08-14');",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Produkte pro Kategorie zählen",
+      "description": "Gruppiere alle Produkte nach kategorie und zähle, wie viele Produkte es in jeder Kategorie gibt. Gib kategorie und die Anzahl aus.",
+      "hint": "Nutze GROUP BY kategorie zusammen mit COUNT(*).",
+      "solution": "SELECT kategorie, COUNT(*) AS anzahl FROM produkte GROUP BY kategorie;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["GROUP BY"]
+    },
+    {
+      "id": "t2",
+      "title": "Lagerbestand je Kategorie summieren",
+      "description": "Berechne für jede kategorie die Summe des lagerbestands. Gib kategorie und die Summe aus.",
+      "hint": "Verwende GROUP BY kategorie zusammen mit SUM(lagerbestand).",
+      "solution": "SELECT kategorie, SUM(lagerbestand) AS gesamt_lagerbestand FROM produkte GROUP BY kategorie;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["GROUP BY", "SUM"]
+    },
+    {
+      "id": "t3",
+      "title": "Grosse Kategorien mit Durchschnittspreis",
+      "description": "Zeige für jede kategorie die Anzahl der Produkte und den durchschnittlichen preis, aber nur für Kategorien mit mehr als 3 Produkten.",
+      "hint": "Gruppiere mit GROUP BY kategorie und filtere die Gruppen danach mit HAVING COUNT(*) > 3.",
+      "solution": "SELECT kategorie, COUNT(*) AS anzahl, AVG(preis) AS durchschnittspreis FROM produkte GROUP BY kategorie HAVING COUNT(*) > 3;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["GROUP BY", "HAVING"]
+    },
+    {
+      "id": "t4",
+      "title": "Verfügbare Produkte, teure Kategorien",
+      "description": "Betrachte nur Produkte, deren lagerbestand grösser als 0 ist (also nicht ausverkauft und nicht NULL). Gruppiere die verbleibenden Produkte nach kategorie und zeige nur die Kategorien, deren durchschnittlicher preis über 50 liegt.",
+      "hint": "Filtere zuerst einzelne Zeilen mit WHERE lagerbestand > 0, gruppiere dann mit GROUP BY kategorie und filtere die Gruppen mit HAVING AVG(preis) > 50.",
+      "solution": "SELECT kategorie, AVG(preis) AS durchschnittspreis FROM produkte WHERE lagerbestand > 0 GROUP BY kategorie HAVING AVG(preis) > 50;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["WHERE", "GROUP BY", "HAVING"]
+    },
+    {
+      "id": "t5",
+      "title": "Produkte ohne Kategorie finden",
+      "description": "Gruppiere alle Produkte nach kategorie und zeige nur die Gruppe der Produkte, deren kategorie NULL ist, zusammen mit der Anzahl dieser Produkte.",
+      "hint": "NULL-Werte bilden bei GROUP BY eine eigene Gruppe - filtere diese Gruppe mit HAVING kategorie IS NULL heraus.",
+      "solution": "SELECT kategorie, COUNT(*) AS anzahl FROM produkte GROUP BY kategorie HAVING kategorie IS NULL;",
+      "validation_type": "exact_match"
+    }
+  ]
+}

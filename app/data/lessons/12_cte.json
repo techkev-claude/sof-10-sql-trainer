@@ -1,0 +1,65 @@
+{
+  "id": "12_cte",
+  "title": "Common Table Expressions (CTE)",
+  "category": "Experte",
+  "difficulty": "advanced",
+  "order": 12,
+  "description": "Lerne, wie du mit der WITH-Klausel lesbare Zwischenergebnisse (CTEs) definierst, mehrere CTEs verkettest und mit WITH RECURSIVE sogar rekursive Abfragen schreibst.",
+  "theory": "Eine CTE (Common Table Expression) ist eine temporäre, benannte Ergebnismenge, die du mit dem Schlüsselwort `WITH` vor der eigentlichen Abfrage definierst. Sie funktioniert wie eine Art Zwischenergebnis-Tabelle, die du danach in der Hauptabfrage wie eine normale Tabelle verwenden kannst:\n\n```sql\nWITH regional_summe AS (\n  SELECT region, SUM(betrag) AS summe\n  FROM umsaetze\n  GROUP BY region\n)\nSELECT * FROM regional_summe WHERE summe > 70000;\n```\n\nDu kannst auch mehrere CTEs hintereinander definieren, getrennt durch Kommas. Spätere CTEs dürfen dabei auf frühere zugreifen:\n\n```sql\nWITH monats_summe AS (\n  SELECT monat, SUM(betrag) AS summe FROM umsaetze GROUP BY monat\n),\ntop_monate AS (\n  SELECT * FROM monats_summe WHERE summe > (SELECT AVG(summe) FROM monats_summe)\n)\nSELECT * FROM top_monate;\n```\n\nBesonders mächtig sind rekursive CTEs mit `WITH RECURSIVE`. Sie bestehen immer aus zwei durch `UNION ALL` verbundenen Teilen: einem Anker (Startwert, der Basisfall) und einem rekursiven Teil, der sich selbst wieder aufruft, bis eine Abbruchbedingung erreicht ist. Ein einfaches Beispiel für eine Zahlenreihe von 1 bis 12:\n\n```sql\nWITH RECURSIVE monate(n) AS (\n  SELECT 1\n  UNION ALL\n  SELECT n + 1 FROM monate WHERE n < 12\n)\nSELECT * FROM monate;\n```\n\nSo eine erzeugte Zahlenreihe lässt sich auch mit `umsaetze` kombinieren: Zum Beispiel um Monate ganz ohne Umsatz sichtbar zu machen, erzeugst du zuerst mit `WITH RECURSIVE` alle Monate 1 bis 12 und verbindest sie per `LEFT JOIN` mit einer zweiten CTE, die die tatsächlichen Monatsumsätze aus `umsaetze` aggregiert. Fehlende Monate erscheinen dann mit `NULL` bzw. per `COALESCE` als 0, statt einfach zu fehlen.",
+  "theory_eli5": "Eine CTE ist wie ein Notizzettel: Du rechnest zuerst ein Zwischenergebnis aus und schreibst es dir auf (WITH ... AS (...)), damit du danach bequem damit weiterrechnen kannst, ohne alles nochmal neu zu tippen. Eine rekursive CTE ist wie ein Zettel, auf den du dir immer wieder eine neue Zeile notierst, basierend auf der letzten Zeile - so lange, bis eine Regel sagt 'jetzt ist Schluss', damit du nicht ewig weiterschreibst.",
+  "tips": [
+    "CTEs sind vor allem für Lesbarkeit da: Sie machen komplexe Abfragen übersichtlicher, sind aber nicht automatisch schneller als eine gleichwertige Subquery - SQLite kann eine CTE intern ähnlich behandeln.",
+    "Mehrere CTEs trennst du einfach mit Komma: WITH a AS (...), b AS (...) SELECT ... - jede spätere CTE darf auf die vorherigen zugreifen.",
+    "Eine rekursive CTE braucht IMMER einen Anker-Teil (Basisfall) und einen rekursiven Teil, verbunden mit UNION ALL - ohne diese Struktur meldet SQLite einen Fehler.",
+    "Vermeide eine Endlosschleife bei WITH RECURSIVE unbedingt mit einer klaren Abbruchbedingung in der WHERE-Klausel des rekursiven Teils oder zur Sicherheit zusätzlich mit LIMIT."
+  ],
+  "demo_db_sql": "CREATE TABLE umsaetze (\n    id INTEGER PRIMARY KEY,\n    monat INTEGER NOT NULL,\n    region TEXT NOT NULL,\n    betrag REAL NOT NULL,\n    verkaeufer TEXT NOT NULL\n);\nINSERT INTO umsaetze (id, monat, region, betrag, verkaeufer) VALUES\n(1, 1, 'Nord', 15000, 'Anna'),\n(2, 1, 'Sued', 12500, 'Ben'),\n(3, 1, 'West', 9800, 'Clara'),\n(4, 2, 'Nord', 16200, 'Anna'),\n(5, 2, 'Sued', 11800, 'Ben'),\n(6, 2, 'West', 10200, 'Clara'),\n(7, 3, 'Nord', 14500, 'Anna'),\n(8, 3, 'Sued', 13100, 'Ben'),\n(9, 3, 'West', 11000, 'Clara'),\n(10, 4, 'Nord', 17800, 'Anna'),\n(11, 4, 'Sued', 12900, 'Ben'),\n(12, 4, 'West', 9500, 'Clara'),\n(13, 5, 'Nord', 16700, 'Anna'),\n(14, 5, 'Sued', 14200, 'Ben'),\n(15, 5, 'West', 10800, 'Clara'),\n(16, 6, 'Nord', 18200, 'Anna'),\n(17, 6, 'Sued', 13600, 'Ben'),\n(18, 6, 'West', 11500, 'Clara');",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Regionale Summe mit einer einfachen CTE",
+      "description": "Berechne mit einer CTE namens regional_summe die Summe von betrag je region. Zeige aus dieser CTE anschliessend nur die Regionen an, deren Summe grösser als 70000 ist.",
+      "hint": "Definiere zuerst WITH regional_summe AS (SELECT region, SUM(betrag) AS summe FROM umsaetze GROUP BY region) und filtere danach in der Hauptabfrage mit WHERE summe > 70000.",
+      "solution": "WITH regional_summe AS (\n  SELECT region, SUM(betrag) AS summe\n  FROM umsaetze\n  GROUP BY region\n)\nSELECT * FROM regional_summe WHERE summe > 70000;",
+      "validation_type": "exact_match",
+      "expected_keywords": ["WITH"]
+    },
+    {
+      "id": "t2",
+      "title": "Gesamtumsatz je Verkaeufer filtern",
+      "description": "Berechne mit einer CTE namens verkaeufer_summe den Gesamtumsatz je verkaeufer. Zeige anschliessend nur die Verkaeufer mit einem Gesamtumsatz über 70000 an, sortiert absteigend nach dem Gesamtumsatz.",
+      "hint": "Aggregiere in der CTE mit SUM(betrag) gruppiert nach verkaeufer, filtere danach in der Hauptabfrage mit WHERE und sortiere mit ORDER BY ... DESC.",
+      "solution": "WITH verkaeufer_summe AS (\n  SELECT verkaeufer, SUM(betrag) AS gesamt\n  FROM umsaetze\n  GROUP BY verkaeufer\n)\nSELECT * FROM verkaeufer_summe WHERE gesamt > 70000 ORDER BY gesamt DESC;",
+      "validation_type": "exact_match",
+      "expected_keywords": ["WITH"]
+    },
+    {
+      "id": "t3",
+      "title": "Zwei verkettete CTEs: überdurchschnittliche Monate",
+      "description": "Berechne zuerst mit einer CTE namens monats_summe die Summe von betrag je monat. Nutze diese CTE dann in einer zweiten CTE namens top_monate, um nur die Monate herauszufiltern, deren Summe grösser ist als der Durchschnitt aller Monatssummen. Gib top_monate absteigend nach summe sortiert aus.",
+      "hint": "Die zweite CTE darf auf die erste zugreifen: WITH monats_summe AS (...), top_monate AS (SELECT * FROM monats_summe WHERE summe > (SELECT AVG(summe) FROM monats_summe)) SELECT * FROM top_monate ORDER BY summe DESC.",
+      "solution": "WITH monats_summe AS (\n  SELECT monat, SUM(betrag) AS summe\n  FROM umsaetze\n  GROUP BY monat\n),\ntop_monate AS (\n  SELECT monat, summe\n  FROM monats_summe\n  WHERE summe > (SELECT AVG(summe) FROM monats_summe)\n)\nSELECT * FROM top_monate ORDER BY summe DESC;",
+      "validation_type": "exact_match",
+      "expected_keywords": ["WITH"]
+    },
+    {
+      "id": "t4",
+      "title": "Zahlenreihe mit WITH RECURSIVE",
+      "description": "Erzeuge mit einer rekursiven CTE namens monate eine Zahlenreihe von 1 bis 12 (eine Spalte n). Gib alle 12 Werte aus. Diese Aufgabe braucht keine Tabelle.",
+      "hint": "Der Anker liefert den Startwert 1, der rekursive Teil zählt mit n + 1 hoch, verbunden mit UNION ALL, und bricht mit WHERE n < 12 ab.",
+      "solution": "WITH RECURSIVE monate(n) AS (\n  SELECT 1\n  UNION ALL\n  SELECT n + 1 FROM monate WHERE n < 12\n)\nSELECT * FROM monate;",
+      "validation_type": "row_count",
+      "expected_rows": 12,
+      "expected_keywords": ["RECURSIVE"]
+    },
+    {
+      "id": "t5",
+      "title": "Fehlende Monate mit WITH RECURSIVE sichtbar machen",
+      "description": "Erzeuge mit einer rekursiven CTE namens alle_monate alle Monate von 1 bis 12. Berechne in einer zweiten CTE namens monats_summe die Summe von betrag je monat aus umsaetze. Verbinde beide CTEs per LEFT JOIN, sodass jeder Monat von 1 bis 12 erscheint, und zeige fehlende Umsätze mit COALESCE als 0 statt NULL an. Sortiere aufsteigend nach monat.",
+      "hint": "Nutze WITH RECURSIVE alle_monate(monat) AS (SELECT 1 UNION ALL SELECT monat+1 FROM alle_monate WHERE monat<12) als erste CTE, dann eine zweite CTE mit GROUP BY monat, und verbinde beide mit LEFT JOIN sowie COALESCE(summe, 0).",
+      "solution": "WITH RECURSIVE alle_monate(monat) AS (\n  SELECT 1\n  UNION ALL\n  SELECT monat + 1 FROM alle_monate WHERE monat < 12\n),\nmonats_summe AS (\n  SELECT monat, SUM(betrag) AS summe\n  FROM umsaetze\n  GROUP BY monat\n)\nSELECT alle_monate.monat, COALESCE(monats_summe.summe, 0) AS summe\nFROM alle_monate\nLEFT JOIN monats_summe ON alle_monate.monat = monats_summe.monat\nORDER BY alle_monate.monat;",
+      "validation_type": "exact_match",
+      "expected_keywords": ["RECURSIVE", "LEFT JOIN"]
+    }
+  ]
+}

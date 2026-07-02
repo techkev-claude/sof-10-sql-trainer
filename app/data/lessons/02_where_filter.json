@@ -1,0 +1,64 @@
+{
+  "id": "02_where_filter",
+  "title": "Daten filtern mit WHERE",
+  "category": "Grundlagen",
+  "difficulty": "beginner",
+  "order": 2,
+  "description": "Lerne, wie du mit der WHERE-Klausel gezielt Zeilen aus einer Tabelle herausfilterst - von einfachen Vergleichen bis zu Mustersuchen und NULL-Prüfungen.",
+  "theory": "Mit der `WHERE`-Klausel schränkst du ein, welche Zeilen eine `SELECT`-Abfrage zurückgibt. Sie steht direkt nach dem `FROM`-Teil und enthält eine Bedingung, die für jede Zeile geprüft wird - nur Zeilen, bei denen die Bedingung wahr ist, landen im Ergebnis.\n\nDie wichtigsten Vergleichsoperatoren sind `=` (gleich), `<>` oder `!=` (ungleich), `>`, `<`, `>=` und `<=`. Beispiel: `SELECT * FROM produkte WHERE kategorie = 'Elektronik';` liefert nur Produkte aus der Kategorie Elektronik.\n\nMit `BETWEEN a AND b` prüfst du, ob ein Wert in einem Bereich liegt - dabei sind beide Grenzen inklusive: `WHERE preis BETWEEN 20 AND 100`. Mit `IN (...)` prüfst du, ob ein Wert in einer Liste vorkommt, z. B. `WHERE kategorie IN ('Kueche', 'Bueromoebel')`. Das ist kürzer als mehrere `OR`-Bedingungen.\n\nFür Textmuster gibt es `LIKE` mit den Platzhaltern `%` (beliebig viele Zeichen) und `_` (genau ein Zeichen), z. B. `WHERE name LIKE 'Schreib%'` findet alle Namen, die mit 'Schreib' beginnen.\n\nFehlende Werte (`NULL`) kannst du nicht mit `= NULL` prüfen, sondern nur mit `IS NULL` bzw. `IS NOT NULL`. In unserer Tabelle `produkte` hat z. B. der 'Mystery-Artikel' keine `kategorie` und das 'Wandregal Weiss' keinen `lagerbestand` - beides ist `NULL`.",
+  "theory_eli5": "Stell dir vor, du hast eine grosse Kiste mit Spielzeug und willst nur die roten Autos herausnehmen. WHERE ist wie eine Regel, die du aufstellst: 'Nur Dinge, die rot UND ein Auto sind, dürfen raus.' Alles andere bleibt in der Kiste. So holst du dir aus einer riesigen Tabelle genau die Zeilen, die du wirklich brauchst.",
+  "tips": [
+    "BETWEEN ist inklusiv: WHERE preis BETWEEN 20 AND 100 schliesst auch Produkte mit genau 20 oder genau 100 ein.",
+    "Mit LIKE '%wort%' findest du 'wort' irgendwo im Text - für Gross-/Kleinschreibungs-sensitive Suche kannst du in SQLite stattdessen GLOB mit Unix-Wildcards (* und ?) nutzen.",
+    "WHERE spalte = NULL liefert IMMER kein Ergebnis, auch wenn NULL-Werte existieren - benutze stattdessen IS NULL oder IS NOT NULL.",
+    "IN (...) kann auch mit einer Subquery statt einer festen Werteliste kombiniert werden, z. B. WHERE kategorie IN (SELECT DISTINCT kategorie FROM produkte WHERE preis > 100)."
+  ],
+  "demo_db_sql": "CREATE TABLE produkte (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    kategorie TEXT,\n    preis REAL NOT NULL,\n    lagerbestand INTEGER,\n    erstellt_am TEXT NOT NULL\n);\nINSERT INTO produkte (id, name, kategorie, preis, lagerbestand, erstellt_am) VALUES\n(1, 'Laptop Pro 15', 'Elektronik', 1299.99, 12, '2024-01-15'),\n(2, 'Wireless Maus', 'Elektronik', 24.90, 150, '2024-02-01'),\n(3, 'Buerostuhl Comfort', 'Bueromoebel', 189.50, 8, '2023-11-20'),\n(4, 'Kaffeemaschine Deluxe', 'Kueche', 89.00, 0, '2024-03-10'),\n(5, 'Schreibtischlampe LED', 'Bueromoebel', 34.95, 45, '2024-01-05'),\n(6, 'Mechanische Tastatur', 'Elektronik', 79.99, 23, '2024-02-18'),\n(7, 'Monitor 27 Zoll', 'Elektronik', 249.00, 6, '2023-12-01'),\n(8, 'Aktenordner XXL', 'Bueromoebel', 12.50, 200, '2024-01-22'),\n(9, 'Wasserkocher Steel', 'Kueche', 39.90, 17, '2023-10-05'),\n(10, 'Toaster Classic', 'Kueche', 29.95, 0, '2024-03-15'),\n(11, 'Schreibtisch Elektrisch', 'Bueromoebel', 449.00, 3, '2023-09-10'),\n(12, 'USB-C Hub', 'Elektronik', 45.00, 60, '2024-02-25'),\n(13, 'Mystery-Artikel', NULL, 15.00, 20, '2024-01-01'),\n(14, 'Wandregal Weiss', 'Bueromoebel', 59.90, NULL, '2023-08-14');",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Produkte einer Kategorie",
+      "description": "Gib alle Produkte aus, deren kategorie 'Elektronik' ist.",
+      "hint": "Nutze WHERE kategorie = 'Elektronik'.",
+      "solution": "SELECT * FROM produkte WHERE kategorie = 'Elektronik';",
+      "validation_type": "row_count",
+      "expected_rows": 5
+    },
+    {
+      "id": "t2",
+      "title": "Teure Produkte",
+      "description": "Gib alle Produkte aus, deren preis grösser als 100 ist.",
+      "hint": "Nutze den Vergleichsoperator > in der WHERE-Klausel.",
+      "solution": "SELECT * FROM produkte WHERE preis > 100;",
+      "validation_type": "row_count",
+      "expected_rows": 4
+    },
+    {
+      "id": "t3",
+      "title": "Preisbereich mit BETWEEN",
+      "description": "Gib alle Produkte aus, deren preis zwischen 20 und 100 liegt (jeweils einschliesslich).",
+      "hint": "Verwende BETWEEN 20 AND 100 auf der Spalte preis.",
+      "solution": "SELECT * FROM produkte WHERE preis BETWEEN 20 AND 100;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["BETWEEN"]
+    },
+    {
+      "id": "t4",
+      "title": "Mehrere Kategorien mit IN",
+      "description": "Gib alle Produkte aus den Kategorien 'Kueche' oder 'Bueromoebel' aus, indem du IN verwendest.",
+      "hint": "Nutze WHERE kategorie IN ('Kueche', 'Bueromoebel').",
+      "solution": "SELECT * FROM produkte WHERE kategorie IN ('Kueche', 'Bueromoebel');",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["IN"]
+    },
+    {
+      "id": "t5",
+      "title": "Namen und fehlende Werte",
+      "description": "Gib alle Produkte aus, deren name mit 'Schreib' beginnt UND deren lagerbestand nicht NULL ist.",
+      "hint": "Kombiniere LIKE 'Schreib%' mit IS NOT NULL für lagerbestand über AND.",
+      "solution": "SELECT * FROM produkte WHERE name LIKE 'Schreib%' AND lagerbestand IS NOT NULL;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["LIKE", "IS NOT NULL"]
+    }
+  ]
+}

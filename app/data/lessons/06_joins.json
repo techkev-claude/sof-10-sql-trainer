@@ -1,0 +1,67 @@
+{
+  "id": "06_joins",
+  "title": "JOINs – Tabellen verknüpfen",
+  "category": "Fortgeschritten",
+  "difficulty": "intermediate",
+  "order": 6,
+  "description": "Lerne, wie du mit INNER JOIN, LEFT JOIN, RIGHT JOIN und CROSS JOIN Daten aus mehreren Tabellen zu einem gemeinsamen Ergebnis verbindest.",
+  "theory": "Mit JOINs verknüpfst du Zeilen aus mehreren Tabellen anhand einer gemeinsamen Spalte. In unserer Datenbank verbindet `bestellungen.kunde_id` die Tabelle `bestellungen` mit `kunden.id`, und `bestellungen.produkt_id` verbindet sie mit `produkte.id`.\n\n**INNER JOIN** liefert nur die Zeilen, bei denen es in beiden Tabellen eine Übereinstimmung gibt:\n\n```sql\nSELECT k.name, p.name\nFROM bestellungen b\nINNER JOIN kunden k ON b.kunde_id = k.id\nINNER JOIN produkte p ON b.produkt_id = p.id;\n```\n\nKunden ohne Bestellung (z. B. David Klein oder Emma Neumann) tauchen hier gar nicht erst auf, weil es für sie keine passende Zeile in `bestellungen` gibt.\n\n**LEFT JOIN** liefert zusätzlich alle Zeilen der linken Tabelle, auch wenn es keine passende Zeile in der rechten Tabelle gibt – fehlende Werte werden dann mit NULL aufgefüllt:\n\n```sql\nSELECT k.name, b.id\nFROM kunden k\nLEFT JOIN bestellungen b ON k.id = b.kunde_id;\n```\n\nSo siehst du auch Kunden ohne Bestellung in der Ergebnisliste. Kombiniert man LEFT JOIN mit `WHERE spalte IS NULL`, findet man gezielt Datensätze, für die es KEINE Zuordnung gibt – zum Beispiel Produkte, die noch nie bestellt wurden. Man nennt dieses Vorgehen **Anti-Join-Pattern**.\n\n**RIGHT JOIN** funktioniert genau umgekehrt: Es werden alle Zeilen der rechten Tabelle behalten, auch ohne Treffer links. `A LEFT JOIN B` liefert also dasselbe Ergebnis wie `B RIGHT JOIN A`.\n\n**CROSS JOIN** verknüpft jede Zeile der einen Tabelle mit jeder Zeile der anderen Tabelle (kartesisches Produkt) – ganz ohne Bedingung. Bei 5 Kunden und 6 Produkten entstehen so 30 Kombinationen. Das ist nützlich, um z. B. alle theoretisch möglichen Kombinationen zu erzeugen, kann bei grossen Tabellen aber schnell sehr viele Zeilen produzieren.",
+  "theory_eli5": "Stell dir zwei Freundeslisten vor: eine mit Namen und Kundennummern, eine mit Bestellungen und Kundennummern. Ein JOIN klebt beide Listen an der gemeinsamen Nummer zusammen, damit du siehst, wer was bestellt hat. INNER JOIN zeigt nur Leute, die auch wirklich etwas bestellt haben. LEFT JOIN zeigt zusätzlich auch die, die noch nichts bestellt haben – bei denen bleibt das Bestellfeld einfach leer. CROSS JOIN ist wie wenn du jede Person mit jedem Produkt kombinierst, egal ob sie es je gekauft hat.",
+  "tips": [
+    "Wenn die Verknüpfungsspalten in beiden Tabellen gleich heissen, kannst du statt ON tabelle1.spalte = tabelle2.spalte oft die kürzere Schreibweise USING(spalte) verwenden.",
+    "Mit LEFT JOIN + WHERE rechte_spalte IS NULL findest du alle Zeilen aus der linken Tabelle, für die es KEINE passende Zeile in der rechten Tabelle gibt – das Anti-Join-Pattern, z. B. um Produkte zu finden, die nie bestellt wurden.",
+    "Die Reihenfolge der Tabellen ist bei LEFT JOIN und RIGHT JOIN entscheidend: 'A LEFT JOIN B' behält alle Zeilen aus A, 'A RIGHT JOIN B' behält alle Zeilen aus B.",
+    "CROSS JOIN erzeugt ein Kreuzprodukt aus allen Zeilenkombinationen beider Tabellen (Anzahl Zeilen A × Anzahl Zeilen B) – bei grossen Tabellen kann das explosionsartig viele Ergebniszeilen erzeugen, also vorsichtig einsetzen."
+  ],
+  "demo_db_sql": "CREATE TABLE kunden (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    stadt TEXT NOT NULL\n);\nINSERT INTO kunden (id, name, stadt) VALUES\n(1, 'Anna Meier', 'Berlin'),\n(2, 'Ben Schulz', 'Hamburg'),\n(3, 'Clara Voss', 'Muenchen'),\n(4, 'David Klein', 'Koeln'),\n(5, 'Emma Neumann', 'Stuttgart');\n\nCREATE TABLE produkte (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    kategorie TEXT NOT NULL,\n    preis REAL NOT NULL\n);\nINSERT INTO produkte (id, name, kategorie, preis) VALUES\n(1, 'Laptop Pro 15', 'Elektronik', 1299.99),\n(2, 'Wireless Maus', 'Elektronik', 24.90),\n(3, 'Buerostuhl Comfort', 'Bueromoebel', 189.50),\n(4, 'Kaffeemaschine Deluxe', 'Kueche', 89.00),\n(5, 'Schreibtischlampe LED', 'Bueromoebel', 34.95),\n(6, 'Monitor 27 Zoll', 'Elektronik', 249.00);\n\nCREATE TABLE bestellungen (\n    id INTEGER PRIMARY KEY,\n    kunde_id INTEGER NOT NULL,\n    produkt_id INTEGER NOT NULL,\n    menge INTEGER NOT NULL,\n    bestelldatum TEXT NOT NULL\n);\nINSERT INTO bestellungen (id, kunde_id, produkt_id, menge, bestelldatum) VALUES\n(1, 1, 1, 1, '2024-01-10'),\n(2, 1, 2, 2, '2024-01-10'),\n(3, 2, 3, 1, '2024-02-05'),\n(4, 3, 1, 1, '2024-02-20'),\n(5, 3, 4, 3, '2024-03-01'),\n(6, 2, 2, 1, '2024-03-15'),\n(7, 1, 5, 2, '2024-04-02');",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Bestellungen mit Kunden- und Produktname verbinden",
+      "description": "Zeige zu jeder Bestellung den Namen des Kunden und den Namen des bestellten Produkts sowie die Menge an. Verwende dazu einen INNER JOIN über bestellungen, kunden und produkte.",
+      "hint": "Verknüpfe bestellungen.kunde_id mit kunden.id und bestellungen.produkt_id mit produkte.id, jeweils mit INNER JOIN.",
+      "solution": "SELECT k.name AS kunde, p.name AS produkt, b.menge AS menge FROM bestellungen b INNER JOIN kunden k ON b.kunde_id = k.id INNER JOIN produkte p ON b.produkt_id = p.id;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["INNER JOIN"],
+      "expected_rows": 7
+    },
+    {
+      "id": "t2",
+      "title": "Alle Kunden anzeigen – auch ohne Bestellung",
+      "description": "Zeige alle Kunden zusammen mit der zugehörigen Bestellungs-ID an, auch wenn ein Kunde noch nie bestellt hat. Kunden ohne Bestellung sollen trotzdem in der Ergebnisliste erscheinen (mit NULL bei der Bestellungs-ID).",
+      "hint": "Verwende einen LEFT JOIN von kunden nach bestellungen, damit auch Kunden ohne passende Bestellung erhalten bleiben.",
+      "solution": "SELECT k.name AS kunde, b.id AS bestellung_id FROM kunden k LEFT JOIN bestellungen b ON k.id = b.kunde_id;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["LEFT JOIN"],
+      "expected_rows": 9
+    },
+    {
+      "id": "t3",
+      "title": "Produkte finden, die nie bestellt wurden",
+      "description": "Finde alle Produkte, die noch in keiner einzigen Bestellung vorkommen. Nutze dazu das Anti-Join-Pattern mit LEFT JOIN und IS NULL.",
+      "hint": "Mache einen LEFT JOIN von produkte nach bestellungen und filtere anschliessend mit WHERE auf die Zeilen, bei denen die Bestellungs-ID NULL ist.",
+      "solution": "SELECT p.name FROM produkte p LEFT JOIN bestellungen b ON p.id = b.produkt_id WHERE b.id IS NULL;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t4",
+      "title": "CROSS JOIN: Alle Kombinationen aus Kunden und Produkten",
+      "description": "Erzeuge mit einem CROSS JOIN alle möglichen Kombinationen aus Kunden und Produkten, unabhängig davon, ob tatsächlich eine Bestellung existiert.",
+      "hint": "Ein CROSS JOIN benötigt keine ON-Bedingung und verbindet jede Zeile der einen Tabelle mit jeder Zeile der anderen.",
+      "solution": "SELECT k.name AS kunde, p.name AS produkt FROM kunden k CROSS JOIN produkte p;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["CROSS JOIN"],
+      "expected_rows": 30
+    },
+    {
+      "id": "t5",
+      "title": "Gesamtumsatz je Kunde berechnen",
+      "description": "Berechne für jeden Kunden, der mindestens eine Bestellung aufgegeben hat, den Gesamtumsatz (Summe aus preis mal menge über alle seine Bestellungen). Zeige Kundenname und Gesamtumsatz, sortiert absteigend nach Umsatz.",
+      "hint": "Verknüpfe kunden, bestellungen und produkte über drei JOINs, gruppiere nach Kunde und verwende SUM(preis * menge).",
+      "solution": "SELECT k.name AS kunde, SUM(p.preis * b.menge) AS gesamtumsatz FROM kunden k INNER JOIN bestellungen b ON k.id = b.kunde_id INNER JOIN produkte p ON b.produkt_id = p.id GROUP BY k.id ORDER BY gesamtumsatz DESC;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["GROUP BY"],
+      "expected_rows": 3
+    }
+  ]
+}

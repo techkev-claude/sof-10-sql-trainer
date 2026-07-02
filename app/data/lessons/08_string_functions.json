@@ -1,0 +1,59 @@
+{
+  "id": "08_string_functions",
+  "title": "String-Funktionen",
+  "category": "Fortgeschritten",
+  "difficulty": "intermediate",
+  "order": 8,
+  "description": "Lerne, wie du Texte in SQLite mit UPPER, LOWER, LENGTH, SUBSTR, REPLACE, TRIM und dem Verkettungsoperator || bearbeitest und formatierst.",
+  "theory": "SQLite bietet eine Reihe von Funktionen, mit denen du Textwerte (Strings) direkt in deinen Abfragen verändern kannst, ohne die Daten in der Tabelle selbst anzupassen.\n\n- `UPPER(text)` wandelt einen Text in **Grossbuchstaben** um, `LOWER(text)` entsprechend in **Kleinbuchstaben**. Zum Beispiel liefert `UPPER(name)` aus `'Julia Hoffmann'` den Wert `'JULIA HOFFMANN'`.\n- `LENGTH(text)` gibt die **Anzahl der Zeichen** eines Textes zurück. `LENGTH(name)` für `'Peter Lange'` ergibt `11`.\n- `SUBSTR(text, start, laenge)` extrahiert einen **Teilstring**. `SUBSTR(name, 1, 5)` liefert die ersten 5 Zeichen. Lässt du `laenge` weg, wird bis zum Ende des Textes extrahiert, z. B. `SUBSTR(name, 7)`.\n- `INSTR(text, suchtext)` findet die **Position** eines Teilstrings innerhalb eines Textes (1-basiert), z. B. `INSTR(name, ' ')` findet die Position des Leerzeichens zwischen Vor- und Nachname.\n- `REPLACE(text, alt, neu)` ersetzt **alle Vorkommen** eines Teilstrings durch einen anderen, z. B. `REPLACE(abteilung, 'IT', 'Informatik')`.\n- `TRIM(text)` entfernt **führende und nachfolgende Leerzeichen** (auch `LTRIM` und `RTRIM` für nur eine Seite).\n- Der Operator `||` **verkettet** (konkateniert) zwei oder mehr Texte miteinander, z. B. `name || ' - ' || abteilung`.\n\nDiese Funktionen lassen sich beliebig verschachteln. So kannst du zum Beispiel mit `SUBSTR(name, 1, INSTR(name, ' ') - 1)` den Vornamen aus einem vollständigen Namen wie `'Julia Hoffmann'` extrahieren: `INSTR(name, ' ')` findet die Position des Leerzeichens, und `SUBSTR` schneidet alles davor ab. Kombinierst du mehrere Funktionen mit `||`, kannst du übersichtliche, formatierte Ausgaben wie `'Hoffmann, Julia (VERTRIEB)'` erzeugen.",
+  "theory_eli5": "Stell dir Textfunktionen wie eine Bastelschere und einen Klebestift für Wörter vor. UPPER und LOWER schalten zwischen GROSS- und kleinschreibung um, so wie eine Capslock-Taste. SUBSTR schneidet ein Stück aus einem Wort heraus, wie wenn du mit der Schere nur den Vornamen aus einem Namensschild ausschneidest. Und || ist der Klebestift, mit dem du mehrere Textstücke wieder zu einem neuen Satz zusammenklebst.",
+  "tips": [
+    "Mit printf() bzw. format() kannst du komplexe String-Formatierungen (z. B. Zahlen mit fester Nachkommastellenzahl in einen Text einbauen) eleganter lösen als mit reiner Verkettung.",
+    "INSTR(text, suchtext) verrät dir die Position eines Teilstrings – praktisch als Basis für SUBSTR, um Texte an einer bestimmten Stelle zu trennen.",
+    "SUBSTR erlaubt auch negative Startwerte, um Zeichen 'von hinten' zu zählen, z. B. SUBSTR(name, -4) für die letzten 4 Zeichen.",
+    "Verkettest du mit || einen NULL-Wert, wird das gesamte Ergebnis NULL – setze vorher COALESCE(spalte, '') ein, um das zu vermeiden."
+  ],
+  "demo_db_sql": "CREATE TABLE mitarbeiter (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    abteilung TEXT NOT NULL,\n    gehalt REAL NOT NULL,\n    einstellungsdatum TEXT NOT NULL,\n    bonus REAL\n);\nINSERT INTO mitarbeiter (id, name, abteilung, gehalt, einstellungsdatum, bonus) VALUES\n(1, 'Julia Hoffmann', 'Vertrieb', 52000, '2019-03-01', 2000),\n(2, 'Markus Weber', 'IT', 61000, '2020-07-15', NULL),\n(3, 'Sabine Fischer', 'Marketing', 48000, '2021-01-10', 1500),\n(4, 'Thomas Bauer', 'IT', 58000, '2018-11-20', NULL),\n(5, 'Nina Krueger', 'Finanzen', 55000, '2022-05-03', 1000),\n(6, 'Peter Lange', 'Vertrieb', 47000, '2023-02-14', NULL),\n(7, 'Laura Schmid', 'Marketing', 51000, '2020-09-01', 800),\n(8, 'Stefan Wolf', 'IT', 67000, '2017-06-10', 3000),\n(9, 'Melanie Zimmermann', 'Finanzen', 59000, '2019-08-22', NULL),\n(10, 'Jonas Richter', 'Vertrieb', 44500, '2023-11-05', 500);",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Namen in Grossbuchstaben",
+      "description": "Gib die Namen aller Mitarbeiter in Grossbuchstaben aus.",
+      "hint": "Verwende die Funktion UPPER(name), um einen Text in Grossbuchstaben umzuwandeln.",
+      "solution": "SELECT UPPER(name) FROM mitarbeiter;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t2",
+      "title": "Lange Namen filtern",
+      "description": "Zeige die Namen aller Mitarbeiter, deren Name (inklusive Leerzeichen) länger als 12 Zeichen ist.",
+      "hint": "Mit LENGTH(name) ermittelst du die Anzahl der Zeichen eines Namens und kannst danach filtern.",
+      "solution": "SELECT name FROM mitarbeiter WHERE LENGTH(name) > 12;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t3",
+      "title": "Vorname extrahieren",
+      "description": "Extrahiere aus der Spalte name jeweils nur den Vornamen (den Teil vor dem Leerzeichen) für alle Mitarbeiter.",
+      "hint": "Finde zuerst mit INSTR(name, ' ') die Position des Leerzeichens und schneide dann mit SUBSTR(name, 1, INSTR(name, ' ') - 1) den Vornamen heraus.",
+      "solution": "SELECT SUBSTR(name, 1, INSTR(name, ' ') - 1) AS vorname FROM mitarbeiter;",
+      "validation_type": "contains_keyword"
+    },
+    {
+      "id": "t4",
+      "title": "Abteilungsbezeichnung ersetzen",
+      "description": "Zeige für jeden Mitarbeiter den Namen sowie die Abteilung, wobei 'IT' überall durch 'Informationstechnologie' ersetzt wird.",
+      "hint": "Verwende REPLACE(abteilung, 'IT', 'Informationstechnologie'), um den Text zu ersetzen.",
+      "solution": "SELECT name, REPLACE(abteilung, 'IT', 'Informationstechnologie') AS abteilung_neu FROM mitarbeiter;",
+      "validation_type": "contains_keyword"
+    },
+    {
+      "id": "t5",
+      "title": "Visitenkarten-Format erzeugen",
+      "description": "Erzeuge für jeden Mitarbeiter eine formatierte Zeile im Format 'Nachname, Vorname (ABTEILUNG)', wobei die Abteilung in Grossbuchstaben erscheint. Nutze dabei TRIM, um sicherzustellen, dass keine überflüssigen Leerzeichen am Rand entstehen.",
+      "hint": "Zerlege den Namen mit SUBSTR und INSTR in Vor- und Nachname, verkette die Teile mit || und wickle das Ergebnis in TRIM(...) ein.",
+      "solution": "SELECT TRIM(SUBSTR(name, INSTR(name, ' ') + 1) || ', ' || SUBSTR(name, 1, INSTR(name, ' ') - 1) || ' (' || UPPER(abteilung) || ')') AS visitenkarte FROM mitarbeiter;",
+      "validation_type": "exact_match"
+    }
+  ]
+}
