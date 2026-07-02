@@ -1,0 +1,61 @@
+{
+  "id": "13_erp_artikel_lagerbestand",
+  "title": "ERP: Artikelstamm & Lagerbestände",
+  "category": "ERP & Lagerverwaltung",
+  "difficulty": "advanced",
+  "order": 13,
+  "description": "Praxis-Lektion basierend auf echten ERP-/Lagerverwaltungs-Abfragen: Du verknuepfst Artikelstamm, Lagerorte und Bestandsdaten, wie man es taeglich in einer Lagerverwaltungssoftware braucht.",
+  "theory": "In einem ERP-System liegen Artikelstamm (`artikel`), Lagerorte (`lager`) und Bestandsmengen (`lagerbestand`) fast immer in getrennten Tabellen. Die Bestandstabelle ist dabei eine klassische Verknuepfungstabelle: Sie enthaelt pro Artikel und Lagerort eine Zeile mit der jeweiligen Menge (`bestand`).\n\nUm etwas Sinnvolles anzeigen zu koennen, musst du meist ueber `artikel_nr` und `lager_id` **joinen**: `artikel` liefert die Bezeichnung, `lager` den Lagerort, `lagerbestand` die Menge. Ein typisches Muster:\n\n```sql\nSELECT a.bezeichnung, l.bezeichnung, lb.bestand\nFROM lagerbestand lb\nJOIN artikel a ON a.artikel_nr = lb.artikel_nr\nJOIN lager l ON l.lager_id = lb.lager_id;\n```\n\nSehr haeufig brauchst du den **Gesamtbestand ueber alle Lager**. Dafuer gruppierst du nach `artikel_nr` und summierst mit `SUM(bestand)`. Kombiniert man das mit `HAVING SUM(bestand) < mindestbestand`, erhaelt man einen klassischen Nachbestell-Report: alle Artikel, deren Gesamtbestand unter dem hinterlegten Mindestbestand liegt.\n\nEine Falle, die in der Praxis oft uebersehen wird: Wenn ein Artikel in einem bestimmten Lager **keinen** Bestandseintrag hat, taucht er bei einem inneren `JOIN` gar nicht auf. Willst du auch solche Artikel sehen, brauchst du einen `LEFT JOIN` und musst fehlende Werte mit `COALESCE(bestand, 0)` bzw. einer `IS NULL`-Pruefung behandeln. Auch `CASE`-Ausdruecke sind im Lagerkontext sehr verbreitet, etwa um eine Statusspalte 'Kritisch'/'OK' zu erzeugen.",
+  "theory_eli5": "Stell dir vor, der Artikelstamm ist ein Telefonbuch mit Namen aller Produkte, die Lagertabelle ist eine Liste aller Regale im Gebaeude, und die Bestandstabelle ist ein Notizzettel, auf dem steht 'Schraube X liegt in Regal Y, davon 320 Stueck'. Erst wenn du alle drei zusammenlegst, weisst du wirklich, was wo liegt und wie viel insgesamt da ist - genau wie ein Lagerist, der Karteikarte, Regalplan und Zaehlliste nebeneinanderlegt.",
+  "tips": [
+    "Nutze bei Bestandsabfragen konsequent LEFT JOIN statt INNER JOIN, wenn ein Artikel auch ganz ohne Eintrag in einem Lager auftauchen soll - bei einem INNER JOIN faellt er sonst einfach komplett aus dem Ergebnis, ohne dass du das merkst. Kombiniere das mit COALESCE(bestand, 0), damit du statt NULL eine saubere 0 siehst.",
+    "Runde Bestandswerte (Stueckzahlen) niemals - anders als bei Preisen oder Durchschnittswerten sind Lagerbestaende immer ganze Zahlen und jede Rundung wuerde die tatsaechliche Warenmenge verfaelschen.",
+    "Speichere Artikelnummern als TEXT statt INTEGER, sobald fuehrende Nullen, Buchstaben-Praefixe oder Sonderzeichen vorkommen koennen (z. B. 'A-1001') - als INTEGER wuerden fuehrende Nullen sonst automatisch verschwinden.",
+    "Bei grossen Lagerbestandstabellen mit Millionen Zeilen lohnt sich ein Index auf die Fremdschluesselspalten artikel_nr und lager_id, damit JOINs und GROUP BY-Abfragen nicht auf einen kompletten Tabellenscan angewiesen sind."
+  ],
+  "demo_db_sql": "CREATE TABLE artikel (\n    artikel_nr TEXT PRIMARY KEY,\n    bezeichnung TEXT NOT NULL,\n    kategorie TEXT NOT NULL,\n    einheit TEXT NOT NULL,\n    einkaufspreis REAL NOT NULL,\n    verkaufspreis REAL NOT NULL,\n    mindestbestand INTEGER NOT NULL\n);\nINSERT INTO artikel (artikel_nr, bezeichnung, kategorie, einheit, einkaufspreis, verkaufspreis, mindestbestand) VALUES\n('A-1001', 'Sechskantschraube M8x40', 'Schrauben', 'Stk', 0.05, 0.12, 500),\n('A-1002', 'Kabelbinder 200mm', 'Kleinteile', 'Stk', 0.02, 0.08, 1000),\n('A-1003', 'Hydraulikschlauch 10m', 'Hydraulik', 'Rolle', 45.00, 89.00, 10),\n('A-1004', 'Sicherheitshandschuhe Gr.9', 'Arbeitsschutz', 'Paar', 3.50, 7.90, 50),\n('A-1005', 'Schweissdraht 1.0mm', 'Schweisstechnik', 'Rolle', 12.00, 24.50, 20),\n('A-1006', 'Kugellager 6205-2RS', 'Lager', 'Stk', 2.80, 6.20, 80),\n('A-1007', 'Aluminiumblech 2mm 1x2m', 'Rohmaterial', 'Tafel', 18.00, 34.00, 15),\n('A-1008', 'Isolierband schwarz', 'Elektro', 'Rolle', 0.90, 2.20, 200);\n\nCREATE TABLE lager (\n    lager_id INTEGER PRIMARY KEY,\n    bezeichnung TEXT NOT NULL,\n    standort TEXT NOT NULL\n);\nINSERT INTO lager (lager_id, bezeichnung, standort) VALUES\n(1, 'Hauptlager', 'Werk Nord'),\n(2, 'Aussenlager', 'Werk Sued'),\n(3, 'Kommissionslager', 'Werk Nord');\n\nCREATE TABLE lagerbestand (\n    artikel_nr TEXT NOT NULL,\n    lager_id INTEGER NOT NULL,\n    bestand INTEGER NOT NULL,\n    PRIMARY KEY (artikel_nr, lager_id)\n);\nINSERT INTO lagerbestand (artikel_nr, lager_id, bestand) VALUES\n('A-1001', 1, 320),\n('A-1001', 2, 150),\n('A-1002', 1, 1200),\n('A-1002', 3, 80),\n('A-1003', 1, 4),\n('A-1003', 2, 3),\n('A-1004', 1, 60),\n('A-1005', 1, 18),\n('A-1006', 1, 95),\n('A-1006', 3, 40),\n('A-1007', 1, 22),\n('A-1007', 2, 0),\n('A-1008', 1, 340);",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Bestand im Hauptlager anzeigen",
+      "description": "Zeige artikel, lager und bestand fuer alle Bestandszeilen im Lager 'Hauptlager' an. Verknuepfe dazu lagerbestand mit artikel (fuer die Artikelbezeichnung als artikel) und mit lager (fuer die Lagerbezeichnung als lager), und filtere auf lager.bezeichnung = 'Hauptlager'. Sortiere nach artikel_nr aufsteigend.",
+      "hint": "Joine lagerbestand ueber artikel_nr mit artikel und ueber lager_id mit lager. Filtere mit WHERE l.bezeichnung = 'Hauptlager' und sortiere mit ORDER BY a.artikel_nr.",
+      "solution": "SELECT a.bezeichnung AS artikel, l.bezeichnung AS lager, lb.bestand FROM lagerbestand lb JOIN artikel a ON a.artikel_nr = lb.artikel_nr JOIN lager l ON l.lager_id = lb.lager_id WHERE l.bezeichnung = 'Hauptlager' ORDER BY a.artikel_nr;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t2",
+      "title": "Gesamtbestand je Artikel ueber alle Lager",
+      "description": "Berechne fuer jeden Artikel den Gesamtbestand ueber alle Lager hinweg. Zeige artikel_nr, bezeichnung und die Summe als gesamtbestand an, gruppiert nach artikel_nr und bezeichnung, sortiert nach artikel_nr aufsteigend.",
+      "hint": "Joine artikel mit lagerbestand ueber artikel_nr, gruppiere mit GROUP BY a.artikel_nr, a.bezeichnung und summiere mit SUM(lb.bestand) AS gesamtbestand.",
+      "solution": "SELECT a.artikel_nr, a.bezeichnung, SUM(lb.bestand) AS gesamtbestand FROM artikel a JOIN lagerbestand lb ON lb.artikel_nr = a.artikel_nr GROUP BY a.artikel_nr, a.bezeichnung ORDER BY a.artikel_nr;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t3",
+      "title": "Nachbestell-Alert: Artikel unter Mindestbestand",
+      "description": "Erstelle einen Nachbestell-Report: Zeige artikel_nr, bezeichnung, den Gesamtbestand als gesamtbestand und mindestbestand fuer alle Artikel, deren Gesamtbestand (ueber alle Lager summiert) unter ihrem mindestbestand liegt. Sortiere nach artikel_nr aufsteigend.",
+      "hint": "Gruppiere wie bei der vorherigen Aufgabe nach artikel_nr, bezeichnung und mindestbestand und filtere die Gruppen mit HAVING SUM(lb.bestand) < a.mindestbestand.",
+      "solution": "SELECT a.artikel_nr, a.bezeichnung, SUM(lb.bestand) AS gesamtbestand, a.mindestbestand FROM artikel a JOIN lagerbestand lb ON lb.artikel_nr = a.artikel_nr GROUP BY a.artikel_nr, a.bezeichnung, a.mindestbestand HAVING SUM(lb.bestand) < a.mindestbestand ORDER BY a.artikel_nr;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["GROUP BY", "HAVING"]
+    },
+    {
+      "id": "t4",
+      "title": "Artikel ohne Bestand im Kommissionslager",
+      "description": "Finde alle Artikel, die im Lager mit lager_id = 3 (Kommissionslager) KEINEN Bestandseintrag haben. Zeige artikel_nr und bezeichnung, sortiert nach artikel_nr aufsteigend.",
+      "hint": "Nutze einen LEFT JOIN von artikel auf lagerbestand mit der Zusatzbedingung lb.lager_id = 3 direkt im ON, und filtere anschliessend mit WHERE lb.bestand IS NULL - so bleiben nur Artikel ohne Eintrag in diesem Lager uebrig.",
+      "solution": "SELECT a.artikel_nr, a.bezeichnung FROM artikel a LEFT JOIN lagerbestand lb ON lb.artikel_nr = a.artikel_nr AND lb.lager_id = 3 WHERE lb.bestand IS NULL ORDER BY a.artikel_nr;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["LEFT JOIN", "IS NULL"]
+    },
+    {
+      "id": "t5",
+      "title": "Bestand je Lagerstandort und Kategorie",
+      "description": "Ermittle den summierten Bestand je Lagerstandort (standort) und Artikelkategorie (kategorie). Zeige standort, kategorie und die Summe als summe_bestand, gruppiert nach standort und kategorie, sortiert nach standort und dann kategorie jeweils aufsteigend.",
+      "hint": "Joine lagerbestand mit artikel (fuer kategorie) und lager (fuer standort), und gruppiere mit GROUP BY l.standort, a.kategorie.",
+      "solution": "SELECT l.standort, a.kategorie, SUM(lb.bestand) AS summe_bestand FROM lagerbestand lb JOIN artikel a ON a.artikel_nr = lb.artikel_nr JOIN lager l ON l.lager_id = lb.lager_id GROUP BY l.standort, a.kategorie ORDER BY l.standort, a.kategorie;",
+      "validation_type": "exact_match"
+    }
+  ]
+}

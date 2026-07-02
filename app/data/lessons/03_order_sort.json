@@ -1,0 +1,52 @@
+{
+  "id": "03_order_sort",
+  "title": "Sortieren mit ORDER BY",
+  "category": "Grundlagen",
+  "difficulty": "beginner",
+  "order": 3,
+  "description": "Lerne, wie du Abfrageergebnisse mit ORDER BY nach einer oder mehreren Spalten aufsteigend oder absteigend sortierst und die teuersten oder günstigsten Produkte findest.",
+  "theory": "Ohne `ORDER BY` liefert SQLite die Zeilen in keiner garantierten Reihenfolge zurück. Mit `ORDER BY` bestimmst du selbst, wie das Ergebnis sortiert wird:\n\n```sql\nSELECT name, preis FROM produkte ORDER BY preis;\n```\n\nStandardmässig wird **aufsteigend** sortiert (`ASC`), also von klein nach gross bzw. von A nach Z. Du kannst das auch explizit schreiben: `ORDER BY preis ASC`. Willst du das Gegenteil, also vom höchsten zum niedrigsten Wert, verwendest du `DESC`:\n\n```sql\nSELECT name, preis FROM produkte ORDER BY preis DESC;\n```\n\nOft reicht eine Spalte nicht aus, um eine sinnvolle Reihenfolge zu bekommen. Deshalb kannst du **nach mehreren Spalten** gleichzeitig sortieren, getrennt durch Kommas. Die erste Spalte hat dabei die höchste Priorität, weitere Spalten entscheiden nur bei Gleichstand:\n\n```sql\nSELECT name, kategorie, preis FROM produkte\nORDER BY kategorie ASC, preis DESC;\n```\n\nHier werden zuerst die Kategorien alphabetisch sortiert, und innerhalb jeder Kategorie die Produkte vom teuersten zum günstigsten.\n\nBesonders nützlich ist die Kombination von `ORDER BY` mit `LIMIT`, um zum Beispiel die Top-3 teuersten Produkte zu finden, ohne die ganze Tabelle durchsehen zu müssen.\n\nEin Sonderfall sind `NULL`-Werte (fehlende Angaben). SQLite behandelt `NULL` standardmässig als 'kleinsten' Wert: Bei `ASC` erscheinen sie zuerst, bei `DESC` erscheinen sie zuletzt. Mit `NULLS FIRST` bzw. `NULLS LAST` kannst du dieses Verhalten gezielt überschreiben.",
+  "theory_eli5": "Stell dir vor, du hast einen Stapel Karteikarten mit Produkten und willst sie ordentlich hinlegen. `ORDER BY` sagt dir, nach welcher Eigenschaft du sortierst – zum Beispiel nach Preis. `ASC` heisst 'von klein nach gross' (wie beim Sparschwein-Zählen), `DESC` heisst 'von gross nach klein' (wie eine Bestenliste). Wenn zwei Karten beim ersten Kriterium gleich sind, schaust du einfach auf ein zweites Kriterium, um zu entscheiden, welche zuerst kommt – genau wie beim Sortieren nach Nachname und dann Vorname im Telefonbuch.",
+  "tips": [
+    "Mit `NULLS FIRST` oder `NULLS LAST` (unterstützt seit SQLite 3.30) kannst du explizit festlegen, ob fehlende Werte (NULL) am Anfang oder am Ende der Sortierung stehen sollen, z. B. `ORDER BY lagerbestand ASC NULLS LAST`.",
+    "Statt Spaltennamen kannst du in `ORDER BY` auch die Position der Spalte aus der SELECT-Liste angeben, z. B. `ORDER BY 2 DESC` sortiert nach der zweiten ausgewählten Spalte.",
+    "Mit `ORDER BY CASE WHEN ... END` kannst du eine ganz eigene, benutzerdefinierte Sortierreihenfolge erstellen, die nicht alphabetisch oder numerisch ist – zum Beispiel um bestimmte Kategorien immer zuerst anzuzeigen.",
+    "Bei Textspalten sortiert SQLite standardmässig case-sensitiv (Grossbuchstaben vor Kleinbuchstaben). Mit `ORDER BY name COLLATE NOCASE` erreichst du eine case-insensitive, also Gross-/Kleinschreibung ignorierende Sortierung."
+  ],
+  "demo_db_sql": "CREATE TABLE produkte (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    kategorie TEXT,\n    preis REAL NOT NULL,\n    lagerbestand INTEGER,\n    erstellt_am TEXT NOT NULL\n);\nINSERT INTO produkte (id, name, kategorie, preis, lagerbestand, erstellt_am) VALUES\n(1, 'Laptop Pro 15', 'Elektronik', 1299.99, 12, '2024-01-15'),\n(2, 'Wireless Maus', 'Elektronik', 24.90, 150, '2024-02-01'),\n(3, 'Buerostuhl Comfort', 'Bueromoebel', 189.50, 8, '2023-11-20'),\n(4, 'Kaffeemaschine Deluxe', 'Kueche', 89.00, 0, '2024-03-10'),\n(5, 'Schreibtischlampe LED', 'Bueromoebel', 34.95, 45, '2024-01-05'),\n(6, 'Mechanische Tastatur', 'Elektronik', 79.99, 23, '2024-02-18'),\n(7, 'Monitor 27 Zoll', 'Elektronik', 249.00, 6, '2023-12-01'),\n(8, 'Aktenordner XXL', 'Bueromoebel', 12.50, 200, '2024-01-22'),\n(9, 'Wasserkocher Steel', 'Kueche', 39.90, 17, '2023-10-05'),\n(10, 'Toaster Classic', 'Kueche', 29.95, 0, '2024-03-15'),\n(11, 'Schreibtisch Elektrisch', 'Bueromoebel', 449.00, 3, '2023-09-10'),\n(12, 'USB-C Hub', 'Elektronik', 45.00, 60, '2024-02-25'),\n(13, 'Mystery-Artikel', NULL, 15.00, 20, '2024-01-01'),\n(14, 'Wandregal Weiss', 'Bueromoebel', 59.90, NULL, '2023-08-14');",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Produkte nach Preis aufsteigend sortieren",
+      "description": "Zeige name und preis aller Produkte an, sortiert vom günstigsten zum teuersten Produkt.",
+      "hint": "Verwende ORDER BY mit der Spalte preis. Aufsteigend ist die Standardreihenfolge, du kannst ASC auch weglassen.",
+      "solution": "SELECT name, preis FROM produkte ORDER BY preis ASC;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t2",
+      "title": "Produkte nach Preis absteigend sortieren",
+      "description": "Zeige name und preis aller Produkte an, sortiert vom teuersten zum günstigsten Produkt.",
+      "hint": "Verwende ORDER BY preis zusammen mit dem Schlüsselwort DESC für absteigende Sortierung.",
+      "solution": "SELECT name, preis FROM produkte ORDER BY preis DESC;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t3",
+      "title": "Nach Kategorie und Preis sortieren",
+      "description": "Zeige name, kategorie und preis aller Produkte an. Sortiere zuerst nach kategorie aufsteigend (A-Z) und innerhalb jeder Kategorie nach preis absteigend (teuerstes zuerst).",
+      "hint": "Trenne die beiden ORDER BY Kriterien mit einem Komma. Das erste Kriterium hat Vorrang, das zweite entscheidet nur bei Gleichstand.",
+      "solution": "SELECT name, kategorie, preis FROM produkte ORDER BY kategorie ASC, preis DESC;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t4",
+      "title": "Top 3 teuerste Produkte",
+      "description": "Finde die 3 teuersten Produkte und zeige jeweils name und preis an, sortiert vom teuersten zum drittteuersten.",
+      "hint": "Kombiniere ORDER BY preis DESC mit LIMIT, um nur die ersten 3 Zeilen des sortierten Ergebnisses anzuzeigen.",
+      "solution": "SELECT name, preis FROM produkte ORDER BY preis DESC LIMIT 3;",
+      "validation_type": "exact_match",
+      "expected_keywords": ["ORDER BY", "LIMIT"]
+    }
+  ]
+}

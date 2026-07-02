@@ -1,0 +1,64 @@
+{
+  "id": "15_erp_lieferanten_bestellungen",
+  "title": "ERP: Lieferanten & Bestellungen",
+  "category": "ERP & Lagerverwaltung",
+  "difficulty": "advanced",
+  "order": 15,
+  "description": "Bonus-Lektion aus der Praxis des Einkaufscontrollings: Werte offene Bestellungen aus, berechne Bestellwerte je Bestellung und Lieferant und finde Lieferanten ohne offene Bestellungen - typische Abfragen gegen ein ERP-/Lagerverwaltungssystem.",
+  "theory": "In einem ERP- oder Lagerverwaltungssystem gehören Auswertungen rund um Lieferanten und Bestellungen zum Tagesgeschäft im Einkauf. Meist arbeitest du dabei mit mindestens drei verknüpften Tabellen: einer Lieferanten-Stammtabelle, dem Bestellkopf (mit Status und Datum) und den Bestellpositionen (mit Menge und Einzelpreis).\n\nEin sehr häufiger Report ist die Liste offener Bestellungen: Du filterst dazu einfach mit `WHERE status = 'offen'` und verknüpfst per `JOIN` die Lieferantentabelle, um statt einer reinen ID den Klarnamen des Lieferanten anzuzeigen.\n\nFür den Bestellwert musst du die Positionen aggregieren: `menge * einzelpreis` ergibt den Zeilenwert, `SUM(...)` gruppiert per `GROUP BY bestellung_id` liefert den Gesamtwert je Bestellung. Willst du den Gesamtwert je Lieferant über mehrere Bestellungen, verkettest du Lieferanten, Bestellungen und Bestellpositionen in einem JOIN und gruppierst nach dem Lieferanten - dabei filterst du meist stornierte Bestellungen mit `status <> 'storniert'` heraus, da sie den Einkaufswert verfälschen würden.\n\nEine weitere Klassiker-Abfrage ist die Suche nach Lieferanten OHNE bestimmte Bestellungen, zum Beispiel ohne offene Bestellungen. Dafür eignen sich `NOT IN` mit einer Subquery, `NOT EXISTS` oder ein `LEFT JOIN` mit anschliessendem `WHERE ... IS NULL` (das sogenannte Anti-Join-Pattern). Ergänzend lassen sich Lieferanten auch nach ihrer Lieferzeit (`lieferzeit_tage`) sortieren, um schnelle von langsamen Lieferanten zu unterscheiden - relevant für die Planung von Sicherheitsbeständen.",
+  "theory_eli5": "Stell dir vor, du bist der Einkäufer einer Werkstatt und hast einen Ordner mit drei Karteikarten-Stapeln: einen für Lieferanten, einen für Bestellungen und einen für die einzelnen bestellten Teile mit Preis und Menge. Mit SQL kannst du blitzschnell fragen 'Welche Bestellungen warten noch?', 'Wie viel Geld haben wir bei diesem Lieferanten insgesamt ausgegeben?' oder 'Bei welchem Lieferanten haben wir gerade gar nichts offen?' - ohne alle Karteikarten von Hand durchzublättern.",
+  "tips": [
+    "Bei Bestellwert-Summen aus menge * einzelpreis immer auf Waehrungsrundung achten: Runde das Endergebnis mit ROUND(summe, 2), sonst bekommst du hässliche Fliesskomma-Reste wie 293.50000000000006.",
+    "status-Spalten als reiner TEXT (wie hier 'offen', 'geliefert', 'storniert') sind fehleranfaellig, weil sich Tippfehler wie 'Offen' oder 'offne' einschleichen können. In echten Systemen wäre ein CHECK-Constraint oder eine eigene Status-Referenztabelle deutlich robuster.",
+    "Um Fragen wie 'Welche Lieferanten haben mehr als X Bestellungen?' zu beantworten, gruppierst du mit GROUP BY und filterst das aggregierte Ergebnis mit HAVING - WHERE funktioniert hier nicht, da es vor der Aggregation greift.",
+    "Vorsicht beim Verknüpfen von Bestellungen mit Bestellpositionen für eine SUM: Da eine Bestellung meist mehrere Positionen hat (1:n-Beziehung), können sich bei zusätzlichen JOINs (z.B. auf eine weitere 1:n-Tabelle) Zeilen vervielfachen und Summen fälschlich aufblähen. Im Zweifel vorher mit COUNT(*) prüfen, wie viele Zeilen der JOIN tatsächlich liefert."
+  ],
+  "demo_db_sql": "CREATE TABLE lieferanten (\n    lieferant_id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    land TEXT NOT NULL,\n    lieferzeit_tage INTEGER NOT NULL\n);\nINSERT INTO lieferanten (lieferant_id, name, land, lieferzeit_tage) VALUES\n(1, 'Schraubenwerk GmbH', 'Deutschland', 5),\n(2, 'Hydraulik Profi AG', 'Oesterreich', 12),\n(3, 'Lagertechnik Nord', 'Deutschland', 7),\n(4, 'Elektro Schmidt KG', 'Deutschland', 4),\n(5, 'SteelParts Polska', 'Polen', 15);\n\nCREATE TABLE bestellungen (\n    bestellung_id INTEGER PRIMARY KEY,\n    lieferant_id INTEGER NOT NULL,\n    bestelldatum TEXT NOT NULL,\n    status TEXT NOT NULL\n);\nINSERT INTO bestellungen (bestellung_id, lieferant_id, bestelldatum, status) VALUES\n(1, 1, '2024-01-02', 'geliefert'),\n(2, 2, '2024-01-05', 'geliefert'),\n(3, 3, '2024-02-01', 'offen'),\n(4, 1, '2024-02-15', 'geliefert'),\n(5, 4, '2024-02-20', 'storniert'),\n(6, 5, '2024-03-01', 'offen'),\n(7, 1, '2024-03-10', 'offen'),\n(8, 3, '2024-03-12', 'geliefert');\n\nCREATE TABLE bestellpositionen (\n    id INTEGER PRIMARY KEY,\n    bestellung_id INTEGER NOT NULL,\n    artikel_nr TEXT NOT NULL,\n    menge INTEGER NOT NULL,\n    einzelpreis REAL NOT NULL\n);\nINSERT INTO bestellpositionen (id, bestellung_id, artikel_nr, menge, einzelpreis) VALUES\n(1, 1, 'A-1001', 200, 0.05),\n(2, 2, 'A-1003', 10, 45.00),\n(3, 3, 'A-1006', 100, 2.80),\n(4, 4, 'A-1001', 150, 0.05),\n(5, 4, 'A-1008', 300, 0.90),\n(6, 6, 'A-1007', 20, 18.00),\n(7, 7, 'A-1001', 100, 0.06),\n(8, 8, 'A-1006', 50, 2.75);",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Offene Bestellungen mit Lieferantenname",
+      "description": "Zeige alle offenen Bestellungen (status = 'offen') an, jeweils mit bestellung_id, dem Namen des Lieferanten (lieferant) und dem Bestelldatum. Sortiere aufsteigend nach bestellung_id.",
+      "hint": "Verknüpfe bestellungen mit lieferanten per JOIN über lieferant_id, filtere mit WHERE status = 'offen' und sortiere mit ORDER BY bestellung_id.",
+      "solution": "SELECT b.bestellung_id, l.name AS lieferant, b.bestelldatum\nFROM bestellungen b\nJOIN lieferanten l ON b.lieferant_id = l.lieferant_id\nWHERE b.status = 'offen'\nORDER BY b.bestellung_id;",
+      "validation_type": "exact_match",
+      "expected_keywords": ["JOIN", "WHERE"]
+    },
+    {
+      "id": "t2",
+      "title": "Gesamtwert je Bestellung",
+      "description": "Berechne für jede Bestellung den Gesamtwert als Summe aus menge * einzelpreis über alle zugehörigen Bestellpositionen. Gib bestellung_id und den gerundeten Gesamtwert (gesamtwert, auf 2 Nachkommastellen) aus, sortiert aufsteigend nach bestellung_id.",
+      "hint": "Gruppiere bestellpositionen mit GROUP BY bestellung_id und bilde ROUND(SUM(menge * einzelpreis), 2) als gesamtwert.",
+      "solution": "SELECT bestellung_id, ROUND(SUM(menge * einzelpreis), 2) AS gesamtwert\nFROM bestellpositionen\nGROUP BY bestellung_id\nORDER BY bestellung_id;",
+      "validation_type": "exact_match",
+      "expected_keywords": ["GROUP BY", "SUM"]
+    },
+    {
+      "id": "t3",
+      "title": "Gesamtbestellwert je Lieferant ohne stornierte Bestellungen",
+      "description": "Berechne je Lieferant den gesamten Bestellwert (gesamtwert, gerundet auf 2 Nachkommastellen) über alle NICHT stornierten Bestellungen (status <> 'storniert'). Gib den Namen des Lieferanten und gesamtwert aus, absteigend nach gesamtwert sortiert.",
+      "hint": "Verknüpfe lieferanten, bestellungen und bestellpositionen über die jeweiligen IDs, filtere mit WHERE status <> 'storniert', gruppiere nach Lieferant und aggregiere mit ROUND(SUM(menge * einzelpreis), 2).",
+      "solution": "SELECT l.name, ROUND(SUM(bp.menge * bp.einzelpreis), 2) AS gesamtwert\nFROM lieferanten l\nJOIN bestellungen b ON b.lieferant_id = l.lieferant_id\nJOIN bestellpositionen bp ON bp.bestellung_id = b.bestellung_id\nWHERE b.status <> 'storniert'\nGROUP BY l.lieferant_id, l.name\nORDER BY gesamtwert DESC;",
+      "validation_type": "exact_match",
+      "expected_keywords": ["JOIN", "GROUP BY", "storniert"]
+    },
+    {
+      "id": "t4",
+      "title": "Lieferanten ohne offene Bestellungen",
+      "description": "Finde alle Lieferanten, die aktuell KEINE offene Bestellung (status = 'offen') haben. Gib nur den Namen aus, alphabetisch sortiert.",
+      "hint": "Nutze eine Subquery mit NOT IN: WHERE lieferant_id NOT IN (SELECT lieferant_id FROM bestellungen WHERE status = 'offen').",
+      "solution": "SELECT name\nFROM lieferanten\nWHERE lieferant_id NOT IN (\n  SELECT lieferant_id FROM bestellungen WHERE status = 'offen'\n)\nORDER BY name;",
+      "validation_type": "exact_match",
+      "expected_keywords": ["NOT IN"]
+    },
+    {
+      "id": "t5",
+      "title": "Lieferanten mit mehr als einer Bestellung",
+      "description": "Finde alle Lieferanten, die insgesamt (über alle Status hinweg) mehr als eine Bestellung erhalten haben. Gib den Namen des Lieferanten und die Anzahl seiner Bestellungen (anzahl_bestellungen) aus, absteigend nach anzahl_bestellungen sortiert.",
+      "hint": "Gruppiere bestellungen per JOIN mit lieferanten nach Lieferant, zähle mit COUNT(b.bestellung_id) und filtere das aggregierte Ergebnis mit HAVING COUNT(b.bestellung_id) > 1.",
+      "solution": "SELECT l.name, COUNT(b.bestellung_id) AS anzahl_bestellungen\nFROM lieferanten l\nJOIN bestellungen b ON b.lieferant_id = l.lieferant_id\nGROUP BY l.lieferant_id, l.name\nHAVING COUNT(b.bestellung_id) > 1\nORDER BY anzahl_bestellungen DESC;",
+      "validation_type": "exact_match",
+      "expected_keywords": ["HAVING", "GROUP BY"]
+    }
+  ]
+}

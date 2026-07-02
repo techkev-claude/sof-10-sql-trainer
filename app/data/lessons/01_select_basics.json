@@ -1,0 +1,55 @@
+{
+  "id": "01_select_basics",
+  "title": "SELECT-Grundlagen",
+  "category": "Grundlagen",
+  "difficulty": "beginner",
+  "order": 1,
+  "description": "Lerne, wie du mit dem SELECT-Befehl Daten aus einer Tabelle abfragst, einzelne Spalten auswählst, doppelte Werte entfernst und die Ergebnismenge begrenzt.",
+  "theory": "Mit dem `SELECT`-Befehl liest du Daten aus einer Tabelle. Die Grundform lautet:\n\n```sql\nSELECT spalte1, spalte2 FROM tabelle;\n```\n\nWillst du wirklich **alle** Spalten sehen, verwendest du das Sternchen `*`:\n\n```sql\nSELECT * FROM produkte;\n```\n\nDas liefert dir jede Zeile und jede Spalte der Tabelle `produkte`. Meistens interessieren dich aber nur bestimmte Spalten, zum Beispiel nur `name` und `preis`:\n\n```sql\nSELECT name, preis FROM produkte;\n```\n\nWenn eine Spalte mehrfach denselben Wert enthält (z. B. `kategorie`), kannst du mit `DISTINCT` doppelte Werte herausfiltern, sodass jeder Wert nur einmal erscheint:\n\n```sql\nSELECT DISTINCT kategorie FROM produkte;\n```\n\nUnd mit `LIMIT` begrenzt du die Anzahl der zurückgegebenen Zeilen, was besonders bei grossen Tabellen sehr nützlich ist:\n\n```sql\nSELECT * FROM produkte LIMIT 3;\n```\n\nDiese vier Bausteine – `SELECT *`, einzelne Spalten auswählen, `DISTINCT` und `LIMIT` – bilden das Fundament für nahezu jede SQL-Abfrage.",
+  "theory_eli5": "Stell dir die Tabelle `produkte` wie ein grosses Regal mit Karteikarten vor, auf denen Infos zu jedem Produkt stehen. `SELECT *` heisst: 'Zeig mir jede Karteikarte komplett.' Wenn du nur den Namen und den Preis sehen willst, sagst du einfach, welche Zeilen auf der Karte dich interessieren. `DISTINCT` ist wie ein Freund, der doppelte Karten wegwirft, damit du jede Sorte nur einmal siehst. Und `LIMIT` ist wie 'zeig mir nur die ersten 3 Karten', wenn du nicht das ganze Regal durchsehen willst.",
+  "tips": [
+    "Mit `PRAGMA table_info(produkte);` kannst du dir in SQLite schnell alle Spaltennamen und Datentypen einer Tabelle anzeigen lassen, bevor du eine Abfrage schreibst.",
+    "`SELECT DISTINCT` funktioniert auch mit mehreren Spalten gleichzeitig: `SELECT DISTINCT kategorie, preis FROM produkte;` entfernt dann nur Zeilen, bei denen die Kombination aus beiden Spalten identisch ist.",
+    "Mit `LIMIT 3 OFFSET 2` überspringst du die ersten 2 Zeilen und zeigst dann die nächsten 3 – praktisch für Seitenweise-Anzeigen (Pagination).",
+    "Mit `AS` kannst du Spalten beim Abfragen umbenennen, z. B. `SELECT name AS produktname FROM produkte;` – das macht Ergebnisse lesbarer, ändert aber nichts an der Tabelle selbst."
+  ],
+  "demo_db_sql": "CREATE TABLE produkte (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    kategorie TEXT NOT NULL,\n    preis REAL NOT NULL,\n    lagerbestand INTEGER NOT NULL,\n    erstellt_am TEXT NOT NULL\n);\nINSERT INTO produkte (id, name, kategorie, preis, lagerbestand, erstellt_am) VALUES\n(1, 'Laptop Pro 15', 'Elektronik', 1299.99, 12, '2024-01-15'),\n(2, 'Wireless Maus', 'Elektronik', 24.90, 150, '2024-02-01'),\n(3, 'Buerostuhl Comfort', 'Bueromoebel', 189.50, 8, '2023-11-20'),\n(4, 'Kaffeemaschine Deluxe', 'Kueche', 89.00, 0, '2024-03-10'),\n(5, 'Schreibtischlampe LED', 'Bueromoebel', 34.95, 45, '2024-01-05');",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Alle Produkte anzeigen",
+      "description": "Frage alle Zeilen und Spalten aus der Tabelle produkte ab.",
+      "hint": "Verwende das Sternchen (*), um alle Spalten einer Tabelle auszuwählen.",
+      "solution": "SELECT * FROM produkte;",
+      "validation_type": "row_count",
+      "expected_rows": 5
+    },
+    {
+      "id": "t2",
+      "title": "Nur Name und Preis abfragen",
+      "description": "Frage nur die Spalten name und preis aller Produkte ab.",
+      "hint": "Statt des Sternchens kannst du die gewünschten Spaltennamen durch Kommas getrennt hinter SELECT auflisten.",
+      "solution": "SELECT name, preis FROM produkte;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t3",
+      "title": "Unterschiedliche Kategorien finden",
+      "description": "Zeige alle unterschiedlichen Kategorien aus der Tabelle produkte an, jede Kategorie soll nur einmal in der Ergebnisliste vorkommen.",
+      "hint": "Es gibt ein Schlüsselwort, das direkt nach SELECT steht und doppelte Werte aus dem Ergebnis entfernt.",
+      "solution": "SELECT DISTINCT kategorie FROM produkte;",
+      "validation_type": "contains_keyword",
+      "expected_keywords": ["DISTINCT"],
+      "expected_rows": 3
+    },
+    {
+      "id": "t4",
+      "title": "Nur die ersten drei Produkte",
+      "description": "Zeige alle Spalten der ersten 3 Produkte aus der Tabelle produkte an.",
+      "hint": "Mit einem bestimmten Schlüsselwort am Ende der Abfrage kannst du die Anzahl der zurückgegebenen Zeilen begrenzen.",
+      "solution": "SELECT * FROM produkte LIMIT 3;",
+      "validation_type": "row_count",
+      "expected_rows": 3
+    }
+  ]
+}

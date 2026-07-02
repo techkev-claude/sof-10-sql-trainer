@@ -1,0 +1,51 @@
+{
+  "id": "04_aggregation",
+  "title": "Aggregatfunktionen",
+  "category": "Grundlagen",
+  "difficulty": "intermediate",
+  "order": 4,
+  "description": "Lerne, wie du mit COUNT, SUM, AVG, MIN und MAX Kennzahlen aus deinen Daten berechnest, statt einzelne Zeilen zu betrachten.",
+  "theory": "Aggregatfunktionen fassen viele Zeilen zu einem einzigen Ergebniswert zusammen. Die wichtigsten sind:\n\n- `COUNT(*)` zählt die Anzahl der Zeilen im Ergebnis.\n- `COUNT(spalte)` zählt nur die Zeilen, in denen die angegebene Spalte **nicht NULL** ist.\n- `SUM(spalte)` addiert alle Werte einer numerischen Spalte.\n- `AVG(spalte)` berechnet den Durchschnitt (Mittelwert) einer numerischen Spalte.\n- `MIN(spalte)` und `MAX(spalte)` liefern den kleinsten bzw. grössten Wert.\n\nEin wichtiger Unterschied: `COUNT(*)` zählt **jede Zeile**, egal ob darin NULL-Werte stehen. `COUNT(spalte)` dagegen ignoriert Zeilen, in denen die angegebene Spalte NULL ist. Hat die Tabelle `produkte` also 14 Zeilen, aber ein Produkt ohne `kategorie` (NULL), liefert `COUNT(*)` den Wert 14, während `COUNT(kategorie)` nur 13 zurückgibt.\n\nBeispiel:\n\n```sql\nSELECT COUNT(*), COUNT(kategorie) FROM produkte;\n```\n\nAggregatfunktionen lassen sich beliebig kombinieren und mit Ausdrücken verwenden, z. B. `SUM(preis * lagerbestand)` für den Gesamtwert des Lagerbestands, oder `ROUND(AVG(preis), 2)`, um den Durchschnittspreis auf zwei Nachkommastellen zu runden. So gewinnst du schnell aussagekräftige Kennzahlen aus grossen Datenmengen.",
+  "theory_eli5": "Stell dir vor, du hast einen Korb voller verschiedener Äpfel. `COUNT(*)` sagt dir, wie viele Äpfel insgesamt im Korb sind. `SUM()` wäre das Gesamtgewicht aller Äpfel zusammen. `AVG()` ist das durchschnittliche Gewicht pro Apfel. Und `MIN()` bzw. `MAX()` zeigen dir den leichtesten und den schwersten Apfel im Korb. Fehlt bei einem Apfel ein Etikett (also fehlt ein Wert), zählt `COUNT(spalte)` diesen Apfel einfach nicht mit, `COUNT(*)` aber schon.",
+  "tips": [
+    "COUNT(spalte) ignoriert NULL-Werte, aber COUNT(*) zählt trotzdem jede Zeile mit – das ist der wichtigste Unterschied zwischen beiden.",
+    "Mit ROUND(zahl, nachkommastellen) rundest du das Ergebnis von AVG() oder anderen Berechnungen auf eine lesbare Anzahl Nachkommastellen.",
+    "SUM() liefert bei einer leeren Ergebnismenge NULL zurück, nicht 0 – daran solltest du bei weiteren Berechnungen denken.",
+    "Mit COUNT(DISTINCT spalte) zählst du nur die eindeutigen (unterschiedlichen) Werte einer Spalte, z. B. die Anzahl verschiedener Kategorien."
+  ],
+  "demo_db_sql": "CREATE TABLE produkte (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    kategorie TEXT,\n    preis REAL NOT NULL,\n    lagerbestand INTEGER,\n    erstellt_am TEXT NOT NULL\n);\nINSERT INTO produkte (id, name, kategorie, preis, lagerbestand, erstellt_am) VALUES\n(1, 'Laptop Pro 15', 'Elektronik', 1299.99, 12, '2024-01-15'),\n(2, 'Wireless Maus', 'Elektronik', 24.90, 150, '2024-02-01'),\n(3, 'Buerostuhl Comfort', 'Bueromoebel', 189.50, 8, '2023-11-20'),\n(4, 'Kaffeemaschine Deluxe', 'Kueche', 89.00, 0, '2024-03-10'),\n(5, 'Schreibtischlampe LED', 'Bueromoebel', 34.95, 45, '2024-01-05'),\n(6, 'Mechanische Tastatur', 'Elektronik', 79.99, 23, '2024-02-18'),\n(7, 'Monitor 27 Zoll', 'Elektronik', 249.00, 6, '2023-12-01'),\n(8, 'Aktenordner XXL', 'Bueromoebel', 12.50, 200, '2024-01-22'),\n(9, 'Wasserkocher Steel', 'Kueche', 39.90, 17, '2023-10-05'),\n(10, 'Toaster Classic', 'Kueche', 29.95, 0, '2024-03-15'),\n(11, 'Schreibtisch Elektrisch', 'Bueromoebel', 449.00, 3, '2023-09-10'),\n(12, 'USB-C Hub', 'Elektronik', 45.00, 60, '2024-02-25'),\n(13, 'Mystery-Artikel', NULL, 15.00, 20, '2024-01-01'),\n(14, 'Wandregal Weiss', 'Bueromoebel', 59.90, NULL, '2023-08-14');",
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Anzahl aller Produkte",
+      "description": "Ermittle, wie viele Produkte insgesamt in der Tabelle produkte gespeichert sind.",
+      "hint": "Mit COUNT(*) zählst du die Anzahl aller Zeilen einer Tabelle.",
+      "solution": "SELECT COUNT(*) FROM produkte;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t2",
+      "title": "Gesamtwert des Lagerbestands",
+      "description": "Berechne den gesamten Wert aller Lagerbestände (Preis multipliziert mit Lagerbestand, aufsummiert über alle Produkte).",
+      "hint": "Multipliziere preis und lagerbestand direkt in der SUM()-Funktion: SUM(preis * lagerbestand).",
+      "solution": "SELECT SUM(preis * lagerbestand) FROM produkte;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t3",
+      "title": "Durchschnittspreis gerundet",
+      "description": "Berechne den durchschnittlichen Preis aller Produkte und runde das Ergebnis auf 2 Nachkommastellen.",
+      "hint": "Verwende AVG(preis) innerhalb von ROUND(..., 2), um den Durchschnitt zu runden.",
+      "solution": "SELECT ROUND(AVG(preis), 2) FROM produkte;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": "t4",
+      "title": "Preisspanne und Durchschnitt kombiniert",
+      "description": "Ermittle in einer einzigen Abfrage den niedrigsten Preis, den höchsten Preis und den auf 2 Nachkommastellen gerundeten Durchschnittspreis aller Produkte.",
+      "hint": "Du kannst mehrere Aggregatfunktionen wie MIN(), MAX() und ROUND(AVG(...), 2) durch Kommas getrennt in einem SELECT kombinieren.",
+      "solution": "SELECT MIN(preis), MAX(preis), ROUND(AVG(preis), 2) FROM produkte;",
+      "validation_type": "exact_match"
+    }
+  ]
+}

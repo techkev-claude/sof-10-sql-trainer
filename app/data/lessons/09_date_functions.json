@@ -1,0 +1,54 @@
+{
+  "id": "09_date_functions",
+  "title": "Datumsfunktionen: DATE() und STRFTIME()",
+  "category": "Fortgeschritten",
+  "difficulty": "intermediate",
+  "order": 9,
+  "description": "Lerne, wie du in SQLite Datumswerte formatierst, Datumsanteile extrahierst und mit Datumsarithmetik rechnest, um Auswertungen wie Betriebszugehörigkeit oder Jubiläen zu berechnen.",
+  "theory": "In SQLite gibt es keinen eigenen DATE-Datentyp. Datumswerte werden als TEXT (z. B. `'2020-07-15'`), als REAL (Julianischer Tag) oder als INTEGER (Unix-Zeitstempel) gespeichert. In dieser Lektion arbeiten wir mit dem gängigen TEXT-Format `YYYY-MM-DD`, wie es auch die Spalte `einstellungsdatum` der Tabelle `mitarbeiter` verwendet.\n\nDie wichtigsten Funktionen sind:\n\n- **DATE(zeitwert, modifikator, ...)**: gibt ein Datum im Format `YYYY-MM-DD` zurück. Mit Modifikatoren lässt sich rechnen, z. B. `DATE(einstellungsdatum, '+5 years')` für ein Datum fünf Jahre nach der Einstellung, oder `DATE('2026-07-02', '-1 month')`.\n- **STRFTIME(format, zeitwert)**: formatiert ein Datum nach einem eigenen Muster. `%Y` liefert das Jahr, `%m` den Monat, `%d` den Tag. So liefert `STRFTIME('%Y', einstellungsdatum)` das Einstellungsjahr als Text.\n- **julianday(zeitwert)**: wandelt ein Datum in eine fortlaufende Fließkommazahl (Tage seit einem festen Referenzpunkt) um. Die Differenz zweier `julianday()`-Werte ergibt die exakte Anzahl Tage zwischen zwei Daten – nützlich, um z. B. die Betriebszugehörigkeit in Jahren zu berechnen: `(julianday('2026-07-02') - julianday(einstellungsdatum)) / 365.25`.\n\nDatumsarithmetik mit Modifikatoren wie `'+1 day'`, `'+3 months'`, `'-2 years'`, `'start of month'` oder `'start of year'` erlaubt flexible Berechnungen direkt in SQL, ohne dass Datumswerte im Anwendungscode manuell umgerechnet werden müssen.",
+  "theory_eli5": "Stell dir vor, jedes Datum ist ein Zettel mit dem Text '2020-07-15' drauf. SQLite hat kleine Helferlein, die diesen Zettel lesen und dir nur das Jahr zeigen, oder die ausrechnen, welcher Zettel 'fünf Jahre später' dran wäre. So kannst du fragen 'Wie viele Jahre ist das her?' oder 'Wann ist das Jubiläum?', ohne selbst im Kalender nachzuzählen.",
+  "tips": [
+    "Nutze julianday(datum1) - julianday(datum2), um die exakte Anzahl Tage zwischen zwei Daten zu berechnen.",
+    "Mit STRFTIME('%Y', datum) extrahierst du nur das Jahr, mit '%m' den Monat und mit '%d' den Tag als Text.",
+    "Der Trick DATE('now', '+1 month', 'start of month', '-1 day') liefert den letzten Tag des aktuellen Monats.",
+    "SQLite kennt keinen echten DATE-Typ – Datumswerte werden als TEXT, REAL oder INTEGER gespeichert, meist im Format 'YYYY-MM-DD'."
+  ],
+  "demo_db_sql": "CREATE TABLE mitarbeiter (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    abteilung TEXT NOT NULL,\n    gehalt REAL NOT NULL,\n    einstellungsdatum TEXT NOT NULL,\n    bonus REAL\n);\nINSERT INTO mitarbeiter (id, name, abteilung, gehalt, einstellungsdatum, bonus) VALUES\n(1, 'Julia Hoffmann', 'Vertrieb', 52000, '2019-03-01', 2000),\n(2, 'Markus Weber', 'IT', 61000, '2020-07-15', NULL),\n(3, 'Sabine Fischer', 'Marketing', 48000, '2021-01-10', 1500),\n(4, 'Thomas Bauer', 'IT', 58000, '2018-11-20', NULL),\n(5, 'Nina Krueger', 'Finanzen', 55000, '2022-05-03', 1000),\n(6, 'Peter Lange', 'Vertrieb', 47000, '2023-02-14', NULL),\n(7, 'Laura Schmid', 'Marketing', 51000, '2020-09-01', 800),\n(8, 'Stefan Wolf', 'IT', 67000, '2017-06-10', 3000),\n(9, 'Melanie Zimmermann', 'Finanzen', 59000, '2019-08-22', NULL),\n(10, 'Jonas Richter', 'Vertrieb', 44500, '2023-11-05', 500);",
+  "tasks": [
+    {
+      "id": 1,
+      "instruction": "Zeige den Namen und das Einstellungsjahr (als 'einstellungsjahr') aller Mitarbeiter an, sortiert nach id aufsteigend. Nutze dafür STRFTIME('%Y', einstellungsdatum).",
+      "hint": "STRFTIME('%Y', spalte) liefert das Jahr als Text, z. B. '2020'.",
+      "solution": "SELECT name, STRFTIME('%Y', einstellungsdatum) AS einstellungsjahr FROM mitarbeiter ORDER BY id;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": 2,
+      "instruction": "Finde alle Mitarbeiter, die im Jahr 2020 eingestellt wurden. Zeige Name und Einstellungsdatum, sortiert nach id aufsteigend.",
+      "hint": "Vergleiche STRFTIME('%Y', einstellungsdatum) mit dem String '2020' in der WHERE-Klausel.",
+      "solution": "SELECT name, einstellungsdatum FROM mitarbeiter WHERE STRFTIME('%Y', einstellungsdatum) = '2020' ORDER BY id;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": 3,
+      "instruction": "Berechne für jeden Mitarbeiter die Betriebszugehörigkeit in vollen Jahren (Spalte 'betriebsjahre') bezogen auf den festen Stichtag '2026-07-02'. Nutze julianday() für die Differenz in Tagen und teile durch 365.25, gerundet auf eine ganze Zahl (CAST ... AS INTEGER). Zeige Name, Einstellungsdatum und Betriebsjahre, sortiert nach id aufsteigend.",
+      "hint": "CAST((julianday('2026-07-02') - julianday(einstellungsdatum)) / 365.25 AS INTEGER) rundet auf ganze Jahre ab.",
+      "solution": "SELECT name, einstellungsdatum, CAST((julianday('2026-07-02') - julianday(einstellungsdatum)) / 365.25 AS INTEGER) AS betriebsjahre FROM mitarbeiter ORDER BY id;",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": 4,
+      "instruction": "Zeige Name und Einstellungsdatum aller Mitarbeiter an, sortiert nach dem Monat der Einstellung (nicht nach Jahr) – also z. B. Januar-Einstellungen zuerst, unabhängig vom Einstellungsjahr.",
+      "hint": "Sortiere mit ORDER BY STRFTIME('%m', einstellungsdatum), um nur nach dem Monat zu sortieren.",
+      "solution": "SELECT name, einstellungsdatum FROM mitarbeiter ORDER BY STRFTIME('%m', einstellungsdatum);",
+      "validation_type": "exact_match"
+    },
+    {
+      "id": 5,
+      "instruction": "Ermittle alle Mitarbeiter, deren 5-jähriges Jubiläum (Einstellungsdatum + 5 Jahre) bereits am oder vor dem 2026-07-02 liegt. Zeige Name, Einstellungsdatum und das berechnete Jubiläumsdatum (Spalte 'jubilaeum'), sortiert nach Jubiläumsdatum aufsteigend.",
+      "hint": "Berechne das Jubiläum mit DATE(einstellungsdatum, '+5 years') und vergleiche es mit dem Stichtag '2026-07-02' in der WHERE-Klausel.",
+      "solution": "SELECT name, einstellungsdatum, DATE(einstellungsdatum, '+5 years') AS jubilaeum FROM mitarbeiter WHERE DATE(einstellungsdatum, '+5 years') <= '2026-07-02' ORDER BY jubilaeum;",
+      "validation_type": "exact_match"
+    }
+  ]
+}
